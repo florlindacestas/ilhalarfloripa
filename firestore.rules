@@ -126,30 +126,39 @@ service cloud.firestore {
       return val is timestamp || validStringLength(val, 1, 50);
     }
 
-    function validStringItemAt(arr, idx, minLen, maxLen) {
-      return arr.size() <= idx || validStringLength(arr[idx], minLen, maxLen);
+    function isValidAmenitiesItems(p) {
+      return validStringLength(p[0], 1, 60) && validStringLength(p[1], 1, 60) &&
+             validStringLength(p[2], 1, 60) && validStringLength(p[3], 1, 60) &&
+             validStringLength(p[4], 1, 60) && validStringLength(p[5], 1, 60) &&
+             validStringLength(p[6], 1, 60) && validStringLength(p[7], 1, 60) &&
+             validStringLength(p[8], 1, 60) && validStringLength(p[9], 1, 60) &&
+             validStringLength(p[10], 1, 60) && validStringLength(p[11], 1, 60) &&
+             validStringLength(p[12], 1, 60) && validStringLength(p[13], 1, 60) &&
+             validStringLength(p[14], 1, 60) && validStringLength(p[15], 1, 60) &&
+             validStringLength(p[16], 1, 60) && validStringLength(p[17], 1, 60) &&
+             validStringLength(p[18], 1, 60) && validStringLength(p[19], 1, 60);
     }
 
     function isValidAmenities(arr) {
       return arr is list && arr.size() <= 20 &&
-             validStringItemAt(arr, 0, 1, 60) && validStringItemAt(arr, 1, 1, 60) &&
-             validStringItemAt(arr, 2, 1, 60) && validStringItemAt(arr, 3, 1, 60) &&
-             validStringItemAt(arr, 4, 1, 60) && validStringItemAt(arr, 5, 1, 60) &&
-             validStringItemAt(arr, 6, 1, 60) && validStringItemAt(arr, 7, 1, 60) &&
-             validStringItemAt(arr, 8, 1, 60) && validStringItemAt(arr, 9, 1, 60) &&
-             validStringItemAt(arr, 10, 1, 60) && validStringItemAt(arr, 11, 1, 60) &&
-             validStringItemAt(arr, 12, 1, 60) && validStringItemAt(arr, 13, 1, 60) &&
-             validStringItemAt(arr, 14, 1, 60) && validStringItemAt(arr, 15, 1, 60) &&
-             validStringItemAt(arr, 16, 1, 60) && validStringItemAt(arr, 17, 1, 60) &&
-             validStringItemAt(arr, 18, 1, 60) && validStringItemAt(arr, 19, 1, 60);
+             isValidAmenitiesItems(arr.concat([
+               '_', '_', '_', '_', '_', '_', '_', '_', '_', '_',
+               '_', '_', '_', '_', '_', '_', '_', '_', '_', '_'
+             ]));
+    }
+
+    function isValidPhotosItems(p) {
+      return validStringLength(p[0], 1, 200000) && validStringLength(p[1], 1, 200000) &&
+             validStringLength(p[2], 1, 200000) && validStringLength(p[3], 1, 200000) &&
+             validStringLength(p[4], 1, 200000) && validStringLength(p[5], 1, 200000) &&
+             validStringLength(p[6], 1, 200000) && validStringLength(p[7], 1, 200000);
     }
 
     function isValidPhotos(arr) {
       return arr is list && arr.size() <= 8 &&
-             validStringItemAt(arr, 0, 1, 200000) && validStringItemAt(arr, 1, 1, 200000) &&
-             validStringItemAt(arr, 2, 1, 200000) && validStringItemAt(arr, 3, 1, 200000) &&
-             validStringItemAt(arr, 4, 1, 200000) && validStringItemAt(arr, 5, 1, 200000) &&
-             validStringItemAt(arr, 6, 1, 200000) && validStringItemAt(arr, 7, 1, 200000);
+             isValidPhotosItems(arr.concat([
+               '_', '_', '_', '_', '_', '_', '_', '_'
+             ]));
     }
 
     // =========================================================================
