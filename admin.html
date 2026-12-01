@@ -139,6 +139,11 @@
           <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Anunciantes</div>
           <div id="stat-usuarios" style="font-size: 28px; font-weight: 800; color: #0ea5e9; margin-top: 4px;">0</div>
         </div>
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Acessos ao Site</div>
+          <div id="stat-acessos" style="font-size: 28px; font-weight: 800; color: #ec4899; margin-top: 4px;">0</div>
+          <div id="stat-acessos-hoje" style="font-size: 11px; color: var(--gray-600); margin-top: 2px;">0 hoje</div>
+        </div>
       </div>
 
       <!-- Tabela / Lista de Anúncios -->
@@ -184,6 +189,51 @@
             </thead>
             <tbody id="tabela-usuarios"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Contador de Acessos e Locais dos Visitantes (LGPD: Sem IP) -->
+      <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 28px;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <span>📊 Acessos ao Portal e Localização dos Visitantes <small style="font-weight: 500; color: var(--gray-600); font-size: 12px;">(cidade/estado aproximados, sem IP — LGPD)</small></span>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="carregarAcessos()">🔄 Atualizar</button>
+            <button type="button" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="limparAcessos()">🗑️ Zerar Acessos</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0; border-bottom: 1px solid var(--gray-200);">
+          <div style="padding: 16px 20px; border-right: 1px solid var(--gray-200);">
+            <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--gray-600); margin-bottom: 10px;">📍 Acessos por Cidade / Estado</h4>
+            <div style="overflow-x: auto; max-height: 260px;">
+              <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                    <th style="padding: 8px 6px;">Local</th>
+                    <th style="padding: 8px 6px; text-align: right;">Acessos</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-locais-acessos"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="padding: 16px 20px;">
+            <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--gray-600); margin-bottom: 10px;">🕒 Últimos Acessos Registrados</h4>
+            <div style="overflow-x: auto; max-height: 260px;">
+              <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                    <th style="padding: 8px 6px;">Data / Hora</th>
+                    <th style="padding: 8px 6px;">Local</th>
+                    <th style="padding: 8px 6px;">Página</th>
+                    <th style="padding: 8px 6px;">Dispositivo</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-ultimos-acessos"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 

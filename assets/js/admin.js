@@ -107,6 +107,7 @@ async function atualizarGateAdmin(user) {
 
   await carregarTabela();
   await carregarUsuarios();
+  await carregarAcessos();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -237,6 +238,68 @@ async function carregarUsuarios() {
   } catch (err) {
     console.warn('Erro ao listar anunciantes:', err);
   }
+}
+
+async function carregarAcessos() {
+  const totalEl = document.getElementById('stat-acessos');
+  const hojeEl = document.getElementById('stat-acessos-hoje');
+  const locaisBody = document.getElementById('tabela-locais-acessos');
+  const ultimosBody = document.getElementById('tabela-ultimos-acessos');
+  if (!locaisBody || !ultimosBody) return;
+
+  try {
+    const visits = await window.db.getVisits();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayCount = visits.filter((v) => (v.createdAt || '').startsWith(todayStr)).length;
+
+    if (totalEl) totalEl.innerText = visits.length;
+    if (hojeEl) hojeEl.innerText = `${todayCount} hoje`;
+
+    if (visits.length === 0) {
+      locaisBody.innerHTML = '<tr><td colspan="2" style="padding: 14px 6px; color: var(--gray-600);">Nenhum acesso registrado ainda.</td></tr>';
+      ultimosBody.innerHTML = '<tr><td colspan="4" style="padding: 14px 6px; color: var(--gray-600);">Aguardando primeiros visitantes na vitrine.</td></tr>';
+      return;
+    }
+
+    const byPlace = {};
+    visits.forEach((v) => {
+      const label = `${v.city || 'Não identificada'}, ${v.region || '-'} (${v.country || 'BR'})`;
+      byPlace[label] = (byPlace[label] || 0) + 1;
+    });
+
+    const ranked = Object.entries(byPlace).sort((a, b) => b[1] - a[1]);
+    locaisBody.innerHTML = ranked.map(([place, count]) => {
+      const pct = Math.round((count / visits.length) * 100);
+      return `
+        <tr style="border-bottom: 1px solid var(--gray-100);">
+          <td style="padding: 8px 6px; font-weight: 600; color: var(--dark);">${place}</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 700; color: var(--primary);">${count} <span style="font-weight: 400; color: var(--gray-600); font-size: 11px;">(${pct}%)</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    ultimosBody.innerHTML = visits.slice(0, 30).map((v) => {
+      const dt = v.createdAt ? new Date(v.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
+      const loc = `${v.city || '-'}${v.region && v.region !== '-' ? '/' + v.region : ''}`;
+      const devIcon = v.device === 'Celular' ? '📱 Celular' : '💻 Computador';
+      return `
+        <tr style="border-bottom: 1px solid var(--gray-100);">
+          <td style="padding: 8px 6px; color: var(--gray-600); white-space: nowrap;">${dt}</td>
+          <td style="padding: 8px 6px; font-weight: 600;">${loc}</td>
+          <td style="padding: 8px 6px;">${v.page || 'index'}</td>
+          <td style="padding: 8px 6px;">${devIcon}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.warn('Erro ao carregar acessos:', err);
+  }
+}
+
+async function limparAcessos() {
+  if (!confirm('Deseja zerar todo o histórico de acessos e localizações?')) return;
+  await window.db.clearVisits();
+  await carregarAcessos();
 }
 
 async function alternarStatus(id) {

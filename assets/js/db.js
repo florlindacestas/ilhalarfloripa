@@ -384,6 +384,84 @@ class IlhaLarStorage {
     }
     return items.length;
   }
+
+  // Registra acesso anônimo por sessão (apenas cidade/estado aproximados, sem salvar IP — LGPD)
+  async recordVisit(pageName = "index") {
+    try {
+      if (sessionStorage.getItem("ilhalar_visit_logged") === "1") return;
+      sessionStorage.setItem("ilhalar_visit_logged", "1");
+    } catch (e) {}
+
+    const allowedPages = ["index", "anunciar", "privacidade", "termos"];
+    const page = allowedPages.includes(pageName) ? pageName : "index";
+    const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "") ? "Celular" : "Computador";
+
+    let city = "Não identificada";
+    let region = "-";
+    let country = "Brasil";
+
+    const fetchGeo = async (url, mapFn) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3200);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return null;
+        const json = await res.json();
+        return mapFn(json);
+      } catch (e) {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const geo1 = await fetchGeo("https://ipwho.is/", (d) =>
+      d && d.success !== false && d.city ? { city: d.city, region: d.region || "-", country: d.country || "Brasil" } : null
+    );
+    const geo = geo1 || (await fetchGeo("https://ipapi.co/json/", (d) =>
+      d && d.city ? { city: d.city, region: d.region || "-", country: d.country_name || "Brasil" } : null
+    ));
+
+    if (geo) {
+      city = String(geo.city || "Não identificada").slice(0, 80);
+      region = String(geo.region || "-").slice(0, 80);
+      country = String(geo.country || "Brasil").slice(0, 60);
+    }
+
+    try {
+      const fb = await waitForFirebase();
+      const id = "vis_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      await fb.setDoc(fb.doc(fb.firestore, "visits", id), {
+        id,
+        page,
+        city,
+        region,
+        country,
+        device,
+        createdAt: new Date().toISOString()
+      });
+    } catch (err) {
+      console.warn("Não foi possível registrar estatística de acesso:", err);
+    }
+  }
+
+  async getVisits() {
+    const fb = await waitForFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.firestore, "visits"));
+    const list = [];
+    snap.forEach((docSnap) => list.push(docSnap.data()));
+    list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return list;
+  }
+
+  async clearVisits() {
+    const fb = await waitForFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.firestore, "visits"));
+    for (const docSnap of snap.docs) {
+      await fb.deleteDoc(fb.doc(fb.firestore, "visits", docSnap.id));
+    }
+    return true;
+  }
 }
 
 window.db = new IlhaLarStorage();

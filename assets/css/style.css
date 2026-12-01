@@ -745,6 +745,43 @@ header {
   min-width: 250px;
 }
 
+/* Botões Redes Sociais (Instagram & Facebook) */
+.social-links-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: white;
+  text-decoration: none;
+  transition: transform 0.15s, opacity 0.2s;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.social-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.social-instagram {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
+}
+
+.social-facebook {
+  background: #1877f2;
+}
+
 /* Footer */
 footer {
   background: var(--dark);

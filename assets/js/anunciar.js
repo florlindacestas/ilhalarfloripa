@@ -427,6 +427,9 @@ async function excluirMeuAnuncio(id) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (window.db && window.db.recordVisit) {
+    window.db.recordVisit('anunciar');
+  }
   const fb = await window.db.isReady;
   if (!fb) return;
   fb.onAuthStateChanged(fb.auth, (user) => {

@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     await window.db.seedIfEmpty();
     await carregarImoveis();
 
+    // Registra visita anônima (cidade/estado aproximados, sem IP — conforme LGPD)
+    window.db.recordVisit('index');
+
     // Aviso discreto de privacidade LGPD
     try {
       if (localStorage.getItem('ilhalar_lgpd_notice_ok') !== 'true') {

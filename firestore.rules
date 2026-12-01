@@ -57,6 +57,17 @@ rules_version = '2';
 //   - status: string (required, 'ativo' | 'pausado'; must be 'ativo' on create for non-admin)
 //   - createdAt: string (required, immutable for non-admin, 1..50 chars)
 //   - updatedAt: string (required, 1..50 chars)
+//
+// Collection: visits/{visitId}
+// Document ID: Auto-generated or custom visit ID (anonymous aggregated analytics; LGPD-compliant: NO IP or PII)
+// Fields (all required, strict schema via hasOnly + hasAll):
+//   - id: string (required, 1..128 chars)
+//   - page: string (required, 'index' | 'anunciar' | 'privacidade' | 'termos')
+//   - city: string (required, 0..80 chars)
+//   - region: string (required, 0..80 chars)
+//   - country: string (required, 0..60 chars)
+//   - device: string (required, 'Celular' | 'Computador')
+//   - createdAt: string (required, 1..50 chars)
 // =============================================================================
 
 service cloud.firestore {
@@ -199,6 +210,21 @@ service cloud.firestore {
              data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 50;
     }
 
+    function isValidVisit(data) {
+      let visitFields = [
+        'id', 'page', 'city', 'region', 'country', 'device', 'createdAt'
+      ];
+      return data.keys().hasOnly(visitFields) &&
+             data.keys().hasAll(visitFields) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.page is string && data.page in ['index', 'anunciar', 'privacidade', 'termos'] &&
+             data.city is string && data.city.size() <= 80 &&
+             data.region is string && data.region.size() <= 80 &&
+             data.country is string && data.country.size() <= 60 &&
+             data.device is string && data.device in ['Celular', 'Computador'] &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50;
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -259,7 +285,15 @@ service cloud.firestore {
                        (isAdmin() || request.auth.uid == resource.data.ownerUid);
     }
 
-    // 4. Default deny for all other paths and subcollections
+    // 4. Anonymous aggregated visit analytics (LGPD-compliant: no IP or PII allowed)
+    match /visits/{visitId} {
+      allow read: if isAdmin();
+      allow create: if isValidVisit(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 5. Default deny for all other paths and subcollections
     match /{document=**} {
       allow read, write: if false;
     }
