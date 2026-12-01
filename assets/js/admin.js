@@ -1,21 +1,132 @@
 /**
- * Ilha Lar Floripa - Lógica do Painel de Gerenciamento e Backup
+ * Ilha Lar Floripa - Lógica do Painel Administrativo Privado (Firebase Auth + Firestore)
  */
 
-document.addEventListener('DOMContentLoaded', async () => {
-  await window.db.seedIfEmpty();
+let adminInitialized = false;
+
+function mostrarErroAdmin(msg) {
+  const el = document.getElementById('admin-login-msg');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function adminEntrarComGoogle() {
+  const errEl = document.getElementById('admin-login-msg');
+  if (errEl) errEl.style.display = 'none';
+  try {
+    const fb = await window.db.isReady;
+    const provider = new fb.GoogleAuthProvider();
+    await fb.signInWithPopup(fb.auth, provider);
+  } catch (err) {
+    mostrarErroAdmin(err && err.message ? err.message : 'Falha ao autenticar com Google.');
+  }
+}
+
+async function adminEntrarComSenha(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('admin-login-msg');
+  if (errEl) errEl.style.display = 'none';
+
+  const fb = await window.db.isReady;
+  let userOrEmail = document.getElementById('admin-user-input').value.trim().toLowerCase();
+  const password = document.getElementById('admin-pass-input').value;
+
+  // Mapeia o usuário "admin" para o e-mail interno do Firebase Auth
+  if (userOrEmail === 'admin') {
+    userOrEmail = fb.ADMIN_USERNAME_EMAIL;
+  }
+
+  const btn = document.getElementById('btn-admin-login');
+  btn.disabled = true;
+  btn.textContent = 'Verificando...';
+
+  try {
+    await fb.signInWithEmailAndPassword(fb.auth, userOrEmail, password);
+  } catch (err) {
+    mostrarErroAdmin('Usuário ou senha inválidos (ou conta ainda não cadastrada no Firebase Auth).');
+    btn.disabled = false;
+    btn.textContent = '🔓 Entrar no Painel Admin';
+  }
+}
+
+async function adminSair() {
+  const fb = await window.db.isReady;
+  await fb.signOut(fb.auth);
+}
+
+async function atualizarGateAdmin(user) {
+  const fb = await window.db.isReady;
+  const gate = document.getElementById('admin-login-gate');
+  const dash = document.getElementById('admin-dashboard');
+  const loading = document.getElementById('admin-auth-loading');
+  const formWrap = document.getElementById('admin-login-form-wrap');
+  const deniedBox = document.getElementById('admin-denied-box');
+
+  loading.style.display = 'none';
+
+  if (!user) {
+    gate.style.display = 'block';
+    dash.style.display = 'none';
+    formWrap.style.display = 'block';
+    deniedBox.style.display = 'none';
+    return;
+  }
+
+  const isAdmin = await fb.isAdminUser(user);
+  if (!isAdmin) {
+    gate.style.display = 'block';
+    dash.style.display = 'none';
+    formWrap.style.display = 'none';
+    deniedBox.style.display = 'block';
+    document.getElementById('denied-email').textContent = user.email || user.uid;
+    return;
+  }
+
+  gate.style.display = 'none';
+  dash.style.display = 'block';
+  document.getElementById('admin-logged-email').textContent = user.email || 'admin';
+
+  if (!adminInitialized) {
+    adminInitialized = true;
+    // Semeia automaticamente os 2 imóveis reais na nuvem na primeira entrada do Admin, se vazia
+    const existing = await window.db.getProperties({ allStatus: true });
+    if (existing.length === 0) {
+      await window.db.seedOfficialToCloud(user.uid);
+    }
+  }
+
   await carregarTabela();
+  await carregarUsuarios();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const fb = await window.db.isReady;
+  if (!fb) return;
+  fb.onAuthStateChanged(fb.auth, (user) => {
+    atualizarGateAdmin(user);
+  });
 });
 
-// Carrega os anúncios na tabela do painel
+async function semearAnunciosOficiais() {
+  const fb = await window.db.isReady;
+  if (!fb || !fb.auth.currentUser) return;
+  const count = await window.db.seedOfficialToCloud(fb.auth.currentUser.uid);
+  if (count > 0) {
+    alert(`✅ ${count} imóvel(is) inicial(is) publicado(s) no Cloud Firestore!`);
+  } else {
+    alert('ℹ️ Os 2 imóveis iniciais já estão publicados na nuvem.');
+  }
+  await carregarTabela();
+}
+
 async function carregarTabela() {
   const tbody = document.getElementById('tabela-anuncios');
   const all = await window.db.getProperties({ allStatus: true });
 
-  // Atualiza métricas
-  const ativos = all.filter(p => p.status === 'ativo').length;
-  const temporadas = all.filter(p => p.rentalType === 'temporada').length;
-  const anuais = all.filter(p => p.rentalType === 'anual').length;
+  const ativos = all.filter((p) => p.status === 'ativo').length;
+  const temporadas = all.filter((p) => p.rentalType === 'temporada').length;
+  const anuais = all.filter((p) => p.rentalType === 'anual').length;
 
   document.getElementById('stat-total').innerText = all.length;
   document.getElementById('stat-ativos').innerText = ativos;
@@ -26,20 +137,20 @@ async function carregarTabela() {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" style="padding: 30px; text-align: center; color: var(--gray-600);">
-          Nenhum anúncio armazenado nesta máquina. <a href="anunciar.html" style="color: var(--primary); font-weight: 600;">Clique aqui para cadastrar o primeiro!</a>
+          Nenhum anúncio salvo na nuvem ainda. Clique em "Publicar 2 Imóveis Iniciais na Nuvem" ou <a href="anunciar.html" style="color: var(--primary); font-weight: 600;">cadastre um novo anúncio</a>.
         </td>
       </tr>
     `;
     return;
   }
 
-  tbody.innerHTML = all.map(prop => {
+  tbody.innerHTML = all.map((prop) => {
     const isAtivo = prop.status === 'ativo';
-    const statusBadge = isAtivo 
+    const statusBadge = isAtivo
       ? '<span style="background: var(--secondary-light); color: var(--secondary); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Ativo</span>'
       : '<span style="background: var(--gray-200); color: var(--gray-600); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Pausado</span>';
 
-    const foto = (prop.photos && prop.photos.length > 0) ? prop.photos[0] : 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800';
+    const foto = prop.photos && prop.photos.length > 0 ? prop.photos[0] : 'assets/images/logo.png';
 
     return `
       <tr style="border-bottom: 1px solid var(--gray-200);">
@@ -72,7 +183,7 @@ async function carregarTabela() {
             <button class="btn btn-outline btn-sm" onclick="alternarStatus('${prop.id}')" title="${isAtivo ? 'Pausar anúncio na vitrine' : 'Ativar anúncio'}">
               ${isAtivo ? '⏸️ Pausar' : '▶️ Ativar'}
             </button>
-            <button class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="excluirAnuncio('${prop.id}')" title="Excluir permanentemente da máquina">
+            <button class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="excluirAnuncio('${prop.id}')" title="Excluir permanentemente">
               🗑️ Excluir
             </button>
           </div>
@@ -82,26 +193,56 @@ async function carregarTabela() {
   }).join('');
 }
 
-// Alterna status do imóvel (Ativo / Pausado)
+async function carregarUsuarios() {
+  const tbody = document.getElementById('tabela-usuarios');
+  const statEl = document.getElementById('stat-usuarios');
+  if (!tbody) return;
+
+  try {
+    const fb = await window.db.isReady;
+    const users = await window.db.listUsers();
+    if (statEl) statEl.innerText = users.length;
+
+    if (users.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--gray-600);">Nenhum anunciante cadastrado ainda.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = users.map((u) => {
+      const cpfFmt = fb.formatarCPF(u.cpf || '');
+      const dataFmt = u.createdAt ? new Date(u.createdAt).toLocaleDateString('pt-BR') : '-';
+      const metodo = u.authProvider === 'google' ? '🔵 Google' : '📧 E-mail/Senha';
+      return `
+        <tr style="border-bottom: 1px solid var(--gray-200);">
+          <td style="padding: 12px 16px; font-weight: 600; color: var(--dark);">${u.fullName || '-'}</td>
+          <td style="padding: 12px 16px; font-family: monospace;">${cpfFmt || '-'}</td>
+          <td style="padding: 12px 16px;">${u.email || '-'}</td>
+          <td style="padding: 12px 16px;">${metodo}</td>
+          <td style="padding: 12px 16px;">${dataFmt}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.warn('Erro ao listar anunciantes:', err);
+  }
+}
+
 async function alternarStatus(id) {
   await window.db.togglePropertyStatus(id);
   await carregarTabela();
 }
 
-// Exclui anúncio com confirmação
 async function excluirAnuncio(id) {
-  if (confirm("Tem certeza que deseja excluir este anúncio desta máquina permanentemente?")) {
+  if (confirm('Tem certeza que deseja excluir este anúncio permanentemente da nuvem?')) {
     await window.db.deleteProperty(id);
     await carregarTabela();
   }
 }
 
-// Exporta arquivo JSON de backup
 async function exportarBackup() {
   await window.db.exportData();
 }
 
-// Importa arquivo JSON de backup
 async function importarBackup(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -110,10 +251,10 @@ async function importarBackup(event) {
   reader.onload = async (e) => {
     try {
       const total = await window.db.importData(e.target.result);
-      alert(`✅ Sucesso! ${total} anúncio(s) foram importados e restaurados nesta máquina.`);
+      alert(`✅ Sucesso! ${total} anúncio(s) importado(s) para a nuvem.`);
       await carregarTabela();
     } catch (err) {
-      alert("❌ Erro ao importar: o arquivo selecionado não contém um formato JSON válido.");
+      alert('❌ Erro ao importar: verifique o formato JSON e as regras de validação.');
     }
   };
   reader.readAsText(file);
@@ -128,20 +269,13 @@ Portal web gratuito de anúncios de aluguéis de imóveis para Florianópolis e 
 
 PREMISSAS INVIOLÁVEIS:
 1. Anúncio 100% gratuito e sem burocracia, focado em contato direto com o anunciante/proprietário via WhatsApp (wa.me/55...).
-2. Armazenamento imediato nesta máquina local via IndexedDB (assets/js/db.js - banco IlhaLarFloripaDB), sem exigir servidor pago inicialmente. A camada db.js é modular para futura migração para nuvem (Supabase/Firebase/API REST) quando o domínio ilhalarfloripa.com for ativado.
+2. Persistência em nuvem via Firebase Auth + Cloud Firestore (projeto ilhalarfloripa) através da camada modular assets/js/db.js e assets/js/firebase-client.js.
 3. Identidade visual oficial da marca (verde ilha #1a6b62, laranja sol #eb693c, grafite #0f172a) com logomarca oficial em assets/images/logo-horizontal.png, logo.png e favicon logo-icon.png.
-4. Upload de múltiplas fotos com compressão automática via Canvas HTML5 antes de salvar localmente.
-5. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
+4. Cadastro obrigatório gratuito (Nome, CPF privado, E-mail ou Login Google) antes de publicar anúncio; CPF nunca exposto na vitrine pública.
+5. Painel admin.html oculto da vitrine pública e protegido via Firebase Auth + Firestore Security Rules.
+6. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
 
-ARQUITETURA ATUAL DOS ARQUIVOS:
-- index.html + assets/js/app.js: Vitrine pública com busca, filtros por bairro/tipo/quartos, modal de detalhes e botão direto do WhatsApp.
-- anunciar.html + assets/js/anunciar.js: Formulário completo de postagem gratuita e compressão de fotos.
-- admin.html + assets/js/admin.js: Painel local para pausar/ativar anúncios, excluir e exportar/importar backup em JSON.
-- assets/js/db.js: Camada de persistência IndexedDB (campos: id, title, rentalType, price, period, caucao, incluso, city, region, neighborhood, address, bedrooms, bathrooms, garageSpots, maxGuests, furnished, amenities, description, photos, advertiserName, advertiserType, advertiserPhone, status, createdAt, updatedAt).
-- assets/css/style.css: Estilização responsiva mobile-first.
-- CONSTITUICAO_PROJETO.md: Especificação completa e roadmap.
-
-Mantenha o código limpo, modular, sem dependências externas desnecessárias e respeite estritamente estas premissas em qualquer nova alteração ou recurso.`;
+Mantenha o código limpo, modular e respeite estritamente estas premissas em qualquer nova alteração ou recurso.`;
 
 async function copiarConstituicaoIA() {
   const btn = document.getElementById('btn-copiar-constituicao');
@@ -151,7 +285,6 @@ async function copiarConstituicaoIA() {
     btn.innerText = '✅ Copiado para a área de transferência!';
     setTimeout(() => { btn.innerText = originalText; }, 2500);
   } catch (err) {
-    // Fallback se clipboard API não estiver disponível em file://
     const textarea = document.createElement('textarea');
     textarea.value = CONSTITUICAO_PROMPT_TEXT;
     textarea.style.position = 'fixed';

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel de Gerenciamento - Ilha Lar Floripa</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel Administrativo - Ilha Lar Floripa</title>
   <link rel="icon" type="image/png" href="assets/images/logo-icon.png">
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,85 +33,168 @@
     </div>
   </header>
 
-  <!-- Conteúdo Principal / Painel Admin -->
   <main class="main-content" style="margin-top: 30px;">
-    
-    <!-- Cabeçalho do Painel com Ferramentas de Backup -->
-    <div style="background: white; padding: 24px; border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-      <div>
-        <h2 style="font-size: 22px; font-weight: 800; color: var(--dark);">⚙️ Gerenciamento de Anúncios e Armazenamento</h2>
-        <p style="font-size: 14px; color: var(--gray-600); margin-top: 4px;">
-          Todos os anúncios abaixo estão salvos diretamente nesta máquina (banco de dados local).
+
+    <!-- TELA DE LOGIN ADMIN (Bloqueia o painel até autenticar como Administrador) -->
+    <div id="admin-login-gate" style="max-width: 460px; margin: 40px auto; background: white; padding: 32px; border-radius: var(--radius); box-shadow: var(--shadow-md); border: 1px solid var(--gray-200);">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 36px; margin-bottom: 6px;">🔒</div>
+        <h2 style="font-size: 22px; font-weight: 800; color: var(--dark);">Acesso Restrito ao Administrador</h2>
+        <p style="font-size: 13px; color: var(--gray-600); margin-top: 6px;">
+          Entre com sua conta administradora para gerenciar todos os imóveis e cadastros.
         </p>
       </div>
 
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <button type="button" id="btn-copiar-constituicao" class="btn btn-primary" onclick="copiarConstituicaoIA()" title="Copiar a constituição e premissas do projeto para colar em outra IA">
-          📋 Copiar Constituição p/ Outra IA
+      <div id="admin-auth-loading" style="text-align: center; font-size: 13px; color: var(--gray-600); padding: 12px;">
+        Verificando sessão...
+      </div>
+
+      <div id="admin-login-form-wrap" style="display: none;">
+        <div id="admin-login-msg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;"></div>
+
+        <button type="button" onclick="adminEntrarComGoogle()" class="btn" style="width: 100%; background: white; color: #1e293b; border: 1px solid #cbd5e1; padding: 12px 18px; font-size: 14px; font-weight: 700; justify-content: center; margin-bottom: 16px;">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width: 18px; height: 18px;">
+          Entrar com Google Admin (bittencourtab@gmail.com)
         </button>
-        <button type="button" class="btn btn-outline" onclick="exportarBackup()" title="Baixar todos os anúncios e fotos como arquivo JSON">
-          💾 Baixar Backup (JSON)
+
+        <div style="display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--gray-400); font-size: 11px; font-weight: 700;">
+          <div style="flex: 1; height: 1px; background: var(--gray-200);"></div>
+          <span>OU USUÁRIO E SENHA</span>
+          <div style="flex: 1; height: 1px; background: var(--gray-200);"></div>
+        </div>
+
+        <form onsubmit="adminEntrarComSenha(event)">
+          <div class="form-group">
+            <label for="admin-user-input">Usuário ou E-mail</label>
+            <input type="text" id="admin-user-input" class="form-control" placeholder="admin" required autocomplete="username">
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label for="admin-pass-input">Senha</label>
+            <input type="password" id="admin-pass-input" class="form-control" placeholder="Sua senha de administrador" required autocomplete="current-password">
+          </div>
+          <button type="submit" id="btn-admin-login" class="btn btn-primary" style="width: 100%; margin-top: 18px; padding: 12px; justify-content: center;">
+            🔓 Entrar no Painel Admin
+          </button>
+        </form>
+      </div>
+
+      <div id="admin-denied-box" style="display: none; text-align: center;">
+        <p style="font-size: 14px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; padding: 14px; border-radius: 8px; margin-bottom: 16px;">
+          ⛔ A conta conectada (<strong id="denied-email"></strong>) não possui permissão de administrador.
+        </p>
+        <button type="button" onclick="adminSair()" class="btn btn-outline" style="width: 100%; justify-content: center;">
+          Sair e entrar com a conta Admin
         </button>
-        <button type="button" class="btn btn-outline" onclick="document.getElementById('input-importar').click()" title="Restaurar anúncios de um arquivo JSON">
-          📥 Restaurar Backup
-        </button>
-        <input type="file" id="input-importar" accept=".json" style="display: none;" onchange="importarBackup(event)">
       </div>
     </div>
 
-    <!-- Estatísticas Rápidas -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
-      <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
-        <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Total de Imóveis</div>
-        <div id="stat-total" style="font-size: 28px; font-weight: 800; color: var(--primary); margin-top: 4px;">0</div>
-      </div>
-      <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
-        <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Ativos na Vitrine</div>
-        <div id="stat-ativos" style="font-size: 28px; font-weight: 800; color: var(--secondary); margin-top: 4px;">0</div>
-      </div>
-      <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
-        <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Aluguel Temporada</div>
-        <div id="stat-temporada" style="font-size: 28px; font-weight: 800; color: #f97316; margin-top: 4px;">0</div>
-      </div>
-      <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
-        <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Aluguel Anual</div>
-        <div id="stat-anual" style="font-size: 28px; font-weight: 800; color: #8b5cf6; margin-top: 4px;">0</div>
-      </div>
-    </div>
+    <!-- PAINEL COMPLETO (Visível somente após login Admin verificado) -->
+    <div id="admin-dashboard" style="display: none;">
 
-    <!-- Tabela / Lista de Anúncios -->
-    <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm);">
-      <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px;">
-        Lista de Todos os Anúncios Salvos
-      </div>
-      
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
-          <thead>
-            <tr style="background: var(--gray-100); border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
-              <th style="padding: 12px 16px;">Imóvel</th>
-              <th style="padding: 12px 16px;">Tipo</th>
-              <th style="padding: 12px 16px;">Localização</th>
-              <th style="padding: 12px 16px;">Preço</th>
-              <th style="padding: 12px 16px;">Anunciante</th>
-              <th style="padding: 12px 16px;">Status</th>
-              <th style="padding: 12px 16px; text-align: right;">Ações</th>
-            </tr>
-          </thead>
-          <tbody id="tabela-anuncios">
-            <!-- Preenchido via JavaScript -->
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <!-- Cabeçalho do Painel com Ferramentas de Backup -->
+      <div style="background: white; padding: 24px; border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <h2 style="font-size: 22px; font-weight: 800; color: var(--dark);">⚙️ Painel Administrativo Ilha Lar Floripa</h2>
+          <p style="font-size: 14px; color: var(--gray-600); margin-top: 4px;">
+            Conectado como <strong id="admin-logged-email"></strong> • Dados em nuvem (Cloud Firestore).
+          </p>
+        </div>
 
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" id="btn-copiar-constituicao" class="btn btn-primary" onclick="copiarConstituicaoIA()" title="Copiar a constituição e premissas do projeto para colar em outra IA">
+            📋 Copiar Constituição p/ Outra IA
+          </button>
+          <button type="button" class="btn btn-outline" onclick="exportarBackup()" title="Baixar todos os anúncios em JSON">
+            💾 Baixar Backup (JSON)
+          </button>
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('input-importar').click()" title="Restaurar anúncios de um arquivo JSON">
+            📥 Restaurar Backup
+          </button>
+          <button type="button" class="btn btn-outline" onclick="adminSair()" style="color: #dc2626; border-color: #fca5a5;">
+            🚪 Sair
+          </button>
+          <input type="file" id="input-importar" accept=".json" style="display: none;" onchange="importarBackup(event)">
+        </div>
+      </div>
+
+      <!-- Estatísticas Rápidas -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Total de Imóveis</div>
+          <div id="stat-total" style="font-size: 28px; font-weight: 800; color: var(--primary); margin-top: 4px;">0</div>
+        </div>
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Ativos na Vitrine</div>
+          <div id="stat-ativos" style="font-size: 28px; font-weight: 800; color: var(--secondary); margin-top: 4px;">0</div>
+        </div>
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Aluguel Temporada</div>
+          <div id="stat-temporada" style="font-size: 28px; font-weight: 800; color: #f97316; margin-top: 4px;">0</div>
+        </div>
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Aluguel Anual</div>
+          <div id="stat-anual" style="font-size: 28px; font-weight: 800; color: #8b5cf6; margin-top: 4px;">0</div>
+        </div>
+        <div style="background: white; padding: 18px; border-radius: var(--radius); border: 1px solid var(--gray-200); text-align: center;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase;">Anunciantes</div>
+          <div id="stat-usuarios" style="font-size: 28px; font-weight: 800; color: #0ea5e9; margin-top: 4px;">0</div>
+        </div>
+      </div>
+
+      <!-- Tabela / Lista de Anúncios -->
+      <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 28px;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <span>Lista de Todos os Anúncios</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="semearAnunciosOficiais()">🌱 Publicar 2 Imóveis Iniciais na Nuvem</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+              <tr style="background: var(--gray-100); border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                <th style="padding: 12px 16px;">Imóvel</th>
+                <th style="padding: 12px 16px;">Tipo</th>
+                <th style="padding: 12px 16px;">Localização</th>
+                <th style="padding: 12px 16px;">Preço</th>
+                <th style="padding: 12px 16px;">Anunciante</th>
+                <th style="padding: 12px 16px;">Status</th>
+                <th style="padding: 12px 16px; text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-anuncios"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabela de Anunciantes Cadastrados (Somente Admin vê CPFs) -->
+      <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm);">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px;">
+          👤 Anunciantes Cadastrados (Privado — Visível apenas para Admin)
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+              <tr style="background: var(--gray-100); border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                <th style="padding: 12px 16px;">Nome Completo</th>
+                <th style="padding: 12px 16px;">CPF</th>
+                <th style="padding: 12px 16px;">E-mail</th>
+                <th style="padding: 12px 16px;">Método</th>
+                <th style="padding: 12px 16px;">Data do Cadastro</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-usuarios"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
   </main>
 
   <!-- Rodapé -->
   <footer>
     <div class="footer-content">
       <div class="footer-text">
-        <strong>Ilha Lar Floripa</strong> &copy; 2026 — Estrutura de armazenamento local e postagem de aluguéis.
+        <strong>Ilha Lar Floripa</strong> &copy; 2026 — Área Administrativa Privada.
       </div>
       <div>
         <a href="index.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">Ver Vitrine Principal</a>
@@ -119,6 +203,7 @@
   </footer>
 
   <!-- Scripts -->
+  <script type="module" src="assets/js/firebase-client.js"></script>
   <script src="assets/js/db.js"></script>
   <script src="assets/js/admin.js"></script>
 </body>

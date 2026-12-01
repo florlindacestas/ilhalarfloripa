@@ -7,9 +7,23 @@ let allProperties = [];
 // Inicialização da página
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    // Inicializa DB e popula demonstrativos se estiver vazio
+    // Inicializa DB e carrega anúncios ativos
     await window.db.seedIfEmpty();
     await carregarImoveis();
+
+    // Mostra botão Gerenciar apenas se o administrador estiver logado
+    if (window.db && window.db.isReady) {
+      window.db.isReady.then(async (fb) => {
+        if (!fb) return;
+        const user = await fb.waitForAuthInit();
+        if (user && (await fb.isAdminUser(user))) {
+          const navAdm = document.getElementById('nav-admin-link');
+          const footAdm = document.getElementById('footer-admin-link');
+          if (navAdm) navAdm.style.display = 'inline-flex';
+          if (footAdm) footAdm.style.display = 'inline';
+        }
+      });
+    }
 
     // Ativa busca ao pressionar Enter no input
     document.getElementById('filtro-busca').addEventListener('keyup', (e) => {

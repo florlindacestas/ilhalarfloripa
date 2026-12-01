@@ -27,7 +27,7 @@
       </a>
       <div class="nav-actions">
         <a href="index.html" class="btn btn-outline">← Voltar para Imóveis</a>
-        <a href="admin.html" class="btn btn-outline">⚙️ Meus Anúncios</a>
+        <a href="admin.html" id="nav-admin-link" class="btn btn-outline" style="display: none;">⚙️ Gerenciar</a>
       </div>
     </div>
   </header>
@@ -35,13 +35,134 @@
   <!-- Conteúdo Principal / Formulário de Postagem -->
   <main class="main-content">
     <div class="post-form-container">
-      <div style="text-align: center; margin-bottom: 28px;">
+      <div style="text-align: center; margin-bottom: 24px;">
         <span style="background: var(--secondary-light); color: var(--secondary); font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 20px; text-transform: uppercase;">100% Gratuito</span>
         <h2 style="font-size: 26px; font-weight: 800; color: var(--dark); margin-top: 8px;">Cadastrar Novo Anúncio de Aluguel</h2>
-        <p style="color: var(--gray-600); font-size: 14px;">Os dados e fotos serão armazenados com segurança nesta máquina e exibidos na vitrine.</p>
+        <p style="color: var(--gray-600); font-size: 14px;">Faça seu breve cadastro gratuito (Nome, CPF e E-mail ou com Google) para publicar seu imóvel na vitrine.</p>
       </div>
 
-      <form id="form-anuncio">
+      <!-- ETAPA 0: Identificação / Cadastro Obrigatório -->
+      <div id="auth-gate-section" style="background: #f8fafc; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 24px; margin-bottom: 28px;">
+        <div id="auth-loading" style="text-align: center; color: var(--gray-600); font-size: 14px; padding: 12px;">
+          Verificando identificação...
+        </div>
+
+        <!-- Tela de Login / Cadastro -->
+        <div id="auth-login-box" style="display: none;">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--dark); margin-bottom: 6px; text-align: center;">🔐 Identifique-se para Anunciar Grátis</h3>
+          <p style="font-size: 13px; color: var(--gray-600); text-align: center; margin-bottom: 18px;">
+            Seu CPF e e-mail servem apenas para segurança do portal e <strong>não aparecem</strong> no anúncio público.
+          </p>
+
+          <div style="text-align: center; margin-bottom: 18px;">
+            <button type="button" onclick="entrarComGoogle()" class="btn" style="background: white; color: #1e293b; border: 1px solid #cbd5e1; padding: 12px 22px; font-size: 14px; font-weight: 700; box-shadow: var(--shadow-sm); width: 100%; max-width: 360px; justify-content: center;">
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width: 18px; height: 18px;">
+              Continuar com o Google
+            </button>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--gray-400); font-size: 12px; font-weight: 600;">
+            <div style="flex: 1; height: 1px; background: var(--gray-200);"></div>
+            <span>OU COM NOME, CPF E E-MAIL</span>
+            <div style="flex: 1; height: 1px; background: var(--gray-200);"></div>
+          </div>
+
+          <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 16px;">
+            <button type="button" id="tab-btn-cadastro" class="btn btn-primary btn-sm" onclick="alternarAbaAuth('cadastro')">Novo Cadastro</button>
+            <button type="button" id="tab-btn-login" class="btn btn-outline btn-sm" onclick="alternarAbaAuth('login')">Já tenho conta</button>
+          </div>
+
+          <div id="auth-msg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"></div>
+
+          <!-- Aba Cadastro -->
+          <form id="form-cadastro-rapido" onsubmit="cadastrarComEmail(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-nome">Nome Completo *</label>
+                <input type="text" id="reg-nome" class="form-control" placeholder="Seu nome completo" required minlength="3">
+              </div>
+              <div class="form-group">
+                <label for="reg-cpf">CPF * <small style="color: var(--gray-600);">(privado)</small></label>
+                <input type="text" id="reg-cpf" class="form-control" placeholder="000.000.000-00" required maxlength="14" oninput="mascararCpfInput(this)">
+              </div>
+            </div>
+            <div class="form-grid-2" style="margin-top: 12px;">
+              <div class="form-group">
+                <label for="reg-email">E-mail *</label>
+                <input type="email" id="reg-email" class="form-control" placeholder="seuemail@exemplo.com" required>
+              </div>
+              <div class="form-group">
+                <label for="reg-senha">Crie uma Senha (mín. 6 caracteres) *</label>
+                <input type="password" id="reg-senha" class="form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+              </div>
+            </div>
+            <button type="submit" id="btn-reg-submit" class="btn btn-success" style="width: 100%; margin-top: 16px; padding: 12px; justify-content: center;">
+              ✅ Criar Cadastro Gratuito e Continuar
+            </button>
+          </form>
+
+          <!-- Aba Login -->
+          <form id="form-login-rapido" style="display: none;" onsubmit="entrarComEmail(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="login-email">E-mail *</label>
+                <input type="email" id="login-email" class="form-control" placeholder="seuemail@exemplo.com" required>
+              </div>
+              <div class="form-group">
+                <label for="login-senha">Senha *</label>
+                <input type="password" id="login-senha" class="form-control" placeholder="Sua senha" required>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; flex-wrap: wrap;">
+              <button type="button" onclick="recuperarSenha()" style="background: none; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;">
+                Esqueci minha senha
+              </button>
+              <button type="submit" id="btn-login-submit" class="btn btn-primary" style="padding: 11px 24px;">
+                Entrar e Anunciar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tela de Complemento de CPF (para quem entrou com Google pela 1ª vez) -->
+        <div id="auth-complete-cpf-box" style="display: none;">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--dark); margin-bottom: 6px;">📋 Complete seu Cadastro para Liberar o Anúncio</h3>
+          <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 16px;">
+            Você entrou com sua conta Google. Informe seu CPF uma única vez (fica protegido e não aparece na vitrine).
+          </p>
+          <div id="cpf-msg" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"></div>
+          <form onsubmit="salvarPerfilGoogle(event)">
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="comp-nome">Nome Completo *</label>
+                <input type="text" id="comp-nome" class="form-control" required minlength="3">
+              </div>
+              <div class="form-group">
+                <label for="comp-email">E-mail (Google)</label>
+                <input type="email" id="comp-email" class="form-control" readonly style="background: #e2e8f0;">
+              </div>
+              <div class="form-group">
+                <label for="comp-cpf">CPF * <small style="color: var(--gray-600);">(privado)</small></label>
+                <input type="text" id="comp-cpf" class="form-control" placeholder="000.000.000-00" required maxlength="14" oninput="mascararCpfInput(this)">
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; flex-wrap: wrap;">
+              <button type="button" onclick="sairContaAnunciante()" class="btn btn-outline btn-sm">Trocar Conta</button>
+              <button type="submit" id="btn-comp-submit" class="btn btn-success" style="padding: 11px 24px;">✅ Salvar e Liberar Formulário</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Barra de Usuário Identificado -->
+      <div id="user-identified-bar" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div style="font-size: 13px; color: #065f46;">
+          ✅ <strong>Anunciante identificado:</strong> <span id="ident-nome"></span> (<span id="ident-email"></span>)
+        </div>
+        <button type="button" onclick="sairContaAnunciante()" class="btn btn-outline btn-sm" style="border-color: #6ee7b7; color: #065f46;">Sair / Trocar conta</button>
+      </div>
+
+      <form id="form-anuncio" style="display: none;">
 
         <!-- Seção 1: Tipo de Locação -->
         <div class="form-section-title">1. Tipo de Aluguel e Valores</div>
@@ -189,7 +310,7 @@
 
         <!-- Seção 4: Fotos do Imóvel -->
         <div class="form-section-title">4. Fotos do Imóvel</div>
-        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 12px;">Selecione fotos do seu computador ou celular. As imagens são otimizadas e salvas diretamente nesta máquina.</p>
+        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 12px;">Selecione até 6 fotos do seu computador ou celular. As imagens são otimizadas automaticamente para publicação online.</p>
         
         <div class="photo-upload-zone" onclick="document.getElementById('input-fotos').click()">
           <div style="font-size: 32px; margin-bottom: 8px;">📸</div>
@@ -230,6 +351,12 @@
         </div>
 
       </form>
+
+      <!-- Meus Anúncios do Usuário Logado -->
+      <div id="my-ads-section" style="display: none; margin-top: 38px; padding-top: 28px; border-top: 2px solid var(--gray-200);">
+        <h3 style="font-size: 18px; font-weight: 800; color: var(--dark); margin-bottom: 14px;">🏠 Meus Anúncios Publicados</h3>
+        <div id="my-ads-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+      </div>
     </div>
   </main>
 
@@ -240,12 +367,13 @@
         <strong>Ilha Lar Floripa</strong> &copy; 2026 — O portal gratuito de aluguéis em Florianópolis e Região.
       </div>
       <div>
-        <a href="admin.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar Meus Anúncios</a>
+        <a href="admin.html" id="footer-admin-link" style="display: none; color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar</a>
       </div>
     </div>
   </footer>
 
   <!-- Scripts -->
+  <script type="module" src="assets/js/firebase-client.js"></script>
   <script src="assets/js/db.js"></script>
   <script src="assets/js/anunciar.js"></script>
 </body>

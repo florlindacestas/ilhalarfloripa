@@ -1,0 +1,18 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Ilha Lar Floripa",
+        "supportEmail": "bittencourtab@gmail.com",
+        "authorizedRedirectUris": [
+          "https://ilhalarfloripa.firebaseapp.com/__/auth/handler"
+        ]
+      }
+    }
+  }
+}

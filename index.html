@@ -26,7 +26,7 @@
         </div>
       </a>
       <div class="nav-actions">
-        <a href="admin.html" class="btn btn-outline">⚙️ Gerenciar / Backup</a>
+        <a href="admin.html" id="nav-admin-link" class="btn btn-outline" style="display: none;">⚙️ Gerenciar</a>
         <a href="anunciar.html" class="btn btn-success">+ Anunciar Imóvel Grátis</a>
       </div>
     </div>
@@ -190,16 +190,17 @@
     <div class="footer-content">
       <div class="footer-text">
         <strong>Ilha Lar Floripa</strong> &copy; 2026 — O portal gratuito de anúncios de aluguéis em Florianópolis e Região.<br>
-        <span style="font-size: 11px; color: #64748b;">Dados e postagens armazenados localmente nesta máquina. Domínios oficiais: ilhalarfloripa.com / ilhalarfloripa.com.br</span>
+        <span style="font-size: 11px; color: #64748b;">Portal oficial: ilhalarfloripa.com e ilhalarfloripa.com.br</span>
       </div>
       <div style="display: flex; gap: 14px; align-items: center;">
         <a href="anunciar.html" style="color: var(--primary-light); font-size: 13px; text-decoration: none; font-weight: 600;">+ Postar Anúncio</a>
-        <a href="admin.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar / Backup</a>
+        <a href="admin.html" id="footer-admin-link" style="display: none; color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar</a>
       </div>
     </div>
   </footer>
 
   <!-- Scripts -->
+  <script type="module" src="assets/js/firebase-client.js"></script>
   <script src="assets/js/db.js"></script>
   <script src="assets/js/app.js"></script>
 </body>

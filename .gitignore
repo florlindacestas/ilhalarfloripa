@@ -1,4 +1,5 @@
 .gemini/
+.firebase/
 .DS_Store
 Thumbs.db
 *.log

@@ -1,0 +1,268 @@
+rules_version = '2';
+
+// =============================================================================
+// Ilha Lar Floripa - Cloud Firestore Security Rules (v2 / Standard Edition)
+// =============================================================================
+//
+// Assumed Data Model (Database: (default))
+// =============================================================================
+//
+// Collection: admins/{uid}
+// Document ID: Firebase Auth UID
+// Purpose: Allow-list of administrator UIDs (managed exclusively via Console/CLI/Admin SDK)
+// Access:
+//   - get: authenticated user reading their own admin marker (request.auth.uid == uid)
+//   - list, write: denied to all clients
+//
+// Collection: users/{uid}
+// Document ID: Firebase Auth UID (private PII collection)
+// Fields (all required, strict schema via hasOnly + hasAll):
+//   - uid: string (required, immutable, must equal document {uid})
+//   - fullName: string (required, 2..120 chars)
+//   - cpf: string (required, 11 numeric digits ^[0-9]{11}$)
+//   - email: string (required, 5..150 chars, valid email format)
+//   - authProvider: string (required, 'google' | 'password')
+//   - createdAt: timestamp | string (required, immutable; if string, 1..50 chars)
+//   - updatedAt: timestamp | string (required; if string, 1..50 chars)
+//
+// Collection: properties/{propertyId}
+// Document ID: Auto-generated or custom property ID (public catalog; NEVER store CPF or PII)
+// Fields (all required, strict schema via hasOnly + hasAll):
+//   - id: string (required, immutable for non-admin, 1..128 chars)
+//   - ownerUid: string (required, immutable for non-admin, must equal auth.uid on create for non-admin, 1..128 chars)
+//   - title: string (required, 3..140 chars)
+//   - rentalType: string (required, 'anual' | 'temporada')
+//   - price: number (required, > 0)
+//   - period: string (required, 'mes' | 'diaria')
+//   - caucao: string (required, 0..100 chars)
+//   - incluso: string (required, 0..200 chars)
+//   - city: string (required, 2..80 chars)
+//   - region: string (required, 2..80 chars)
+//   - neighborhood: string (required, 2..80 chars)
+//   - address: string (required, 0..180 chars)
+//   - bedrooms: number (required, 0..20)
+//   - bathrooms: number (required, 0..20)
+//   - garageSpots: number (required, 0..20)
+//   - maxGuests: number (required, 0..50)
+//   - furnished: string (required, 'sim' | 'parcial' | 'nao' | 'mobiliado' | 'semimobiliado' | 'sem_mobilia')
+//   - amenities: list<string> (required, max 20 items, each string 1..60 chars)
+//   - description: string (required, 0..3000 chars)
+//   - photos: list<string> (required, max 8 items, each string 1..200000 chars)
+//   - advertiserName: string (required, 2..100 chars)
+//   - advertiserType: string (required, 'proprietario' | 'corretor' | 'imobiliaria')
+//   - advertiserPhone: string (required, 8..25 chars)
+//   - status: string (required, 'ativo' | 'pausado'; must be 'ativo' on create for non-admin)
+//   - createdAt: string (required, immutable for non-admin, 1..50 chars)
+//   - updatedAt: string (required, 1..50 chars)
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/(default)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'bittencourtab@gmail.com')
+      );
+    }
+
+    function hasUserProfile() {
+      return isAuthenticated() &&
+             exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function uidUnchanged(uid) {
+      return !('uid' in request.resource.data) || request.resource.data.uid == uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function validStringLength(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return validStringLength(email, 5, 150) &&
+             email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidCpf(cpf) {
+      return cpf is string && cpf.matches('^[0-9]{11}$');
+    }
+
+    function isValidDateOrTimestamp(val) {
+      return val is timestamp || validStringLength(val, 1, 50);
+    }
+
+    function validStringItemAt(arr, idx, minLen, maxLen) {
+      return arr.size() <= idx || validStringLength(arr[idx], minLen, maxLen);
+    }
+
+    function isValidAmenities(arr) {
+      return arr is list && arr.size() <= 20 &&
+             validStringItemAt(arr, 0, 1, 60) && validStringItemAt(arr, 1, 1, 60) &&
+             validStringItemAt(arr, 2, 1, 60) && validStringItemAt(arr, 3, 1, 60) &&
+             validStringItemAt(arr, 4, 1, 60) && validStringItemAt(arr, 5, 1, 60) &&
+             validStringItemAt(arr, 6, 1, 60) && validStringItemAt(arr, 7, 1, 60) &&
+             validStringItemAt(arr, 8, 1, 60) && validStringItemAt(arr, 9, 1, 60) &&
+             validStringItemAt(arr, 10, 1, 60) && validStringItemAt(arr, 11, 1, 60) &&
+             validStringItemAt(arr, 12, 1, 60) && validStringItemAt(arr, 13, 1, 60) &&
+             validStringItemAt(arr, 14, 1, 60) && validStringItemAt(arr, 15, 1, 60) &&
+             validStringItemAt(arr, 16, 1, 60) && validStringItemAt(arr, 17, 1, 60) &&
+             validStringItemAt(arr, 18, 1, 60) && validStringItemAt(arr, 19, 1, 60);
+    }
+
+    function isValidPhotos(arr) {
+      return arr is list && arr.size() <= 8 &&
+             validStringItemAt(arr, 0, 1, 200000) && validStringItemAt(arr, 1, 1, 200000) &&
+             validStringItemAt(arr, 2, 1, 200000) && validStringItemAt(arr, 3, 1, 200000) &&
+             validStringItemAt(arr, 4, 1, 200000) && validStringItemAt(arr, 5, 1, 200000) &&
+             validStringItemAt(arr, 6, 1, 200000) && validStringItemAt(arr, 7, 1, 200000);
+    }
+
+    // =========================================================================
+    // Domain Validators
+    // =========================================================================
+
+    function isValidUser(data, uid) {
+      let userFields = [
+        'uid', 'fullName', 'cpf', 'email', 'authProvider', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, userFields) &&
+             hasRequiredFields(data, userFields) &&
+             data.uid is string && data.uid == uid &&
+             validStringLength(data.fullName, 2, 120) &&
+             isValidCpf(data.cpf) &&
+             isValidEmail(data.email) &&
+             data.authProvider is string && data.authProvider in ['google', 'password'] &&
+             isValidDateOrTimestamp(data.createdAt) &&
+             isValidDateOrTimestamp(data.updatedAt);
+    }
+
+    function isValidProperty(data) {
+      let propertyFields = [
+        'id', 'ownerUid', 'title', 'rentalType', 'price', 'period',
+        'caucao', 'incluso', 'city', 'region', 'neighborhood', 'address',
+        'bedrooms', 'bathrooms', 'garageSpots', 'maxGuests', 'furnished',
+        'amenities', 'description', 'photos', 'advertiserName',
+        'advertiserType', 'advertiserPhone', 'status', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, propertyFields) &&
+             hasRequiredFields(data, propertyFields) &&
+             validStringLength(data.id, 1, 128) &&
+             validStringLength(data.ownerUid, 1, 128) &&
+             validStringLength(data.title, 3, 140) &&
+             data.rentalType is string && data.rentalType in ['anual', 'temporada'] &&
+             data.price is number && data.price > 0 &&
+             data.period is string && data.period in ['mes', 'diaria'] &&
+             validStringLength(data.caucao, 0, 100) &&
+             validStringLength(data.incluso, 0, 200) &&
+             validStringLength(data.city, 2, 80) &&
+             validStringLength(data.region, 2, 80) &&
+             validStringLength(data.neighborhood, 2, 80) &&
+             validStringLength(data.address, 0, 180) &&
+             data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 20 &&
+             data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 20 &&
+             data.garageSpots is number && data.garageSpots >= 0 && data.garageSpots <= 20 &&
+             data.maxGuests is number && data.maxGuests >= 0 && data.maxGuests <= 50 &&
+             data.furnished is string && data.furnished in ['sim', 'parcial', 'nao', 'mobiliado', 'semimobiliado', 'sem_mobilia'] &&
+             isValidAmenities(data.amenities) &&
+             validStringLength(data.description, 0, 3000) &&
+             isValidPhotos(data.photos) &&
+             validStringLength(data.advertiserName, 2, 100) &&
+             data.advertiserType is string && data.advertiserType in ['proprietario', 'corretor', 'imobiliaria'] &&
+             validStringLength(data.advertiserPhone, 8, 25) &&
+             data.status is string && data.status in ['ativo', 'pausado'] &&
+             validStringLength(data.createdAt, 1, 50) &&
+             validStringLength(data.updatedAt, 1, 50);
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // 1. Admins allow-list (read-only self-check; managed out-of-band)
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    // 2. Private user registrations (contains PII: CPF, email, fullName)
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) &&
+                       uidUnchanged(uid) &&
+                       isValidUser(request.resource.data, uid);
+      allow update: if (isOwner(uid) || isAdmin()) &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+                       isValidUser(request.resource.data, uid);
+      allow delete: if isAdmin();
+    }
+
+    // 3. Public property listings (no CPF or sensitive PII allowed)
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'ativo' ||
+                     (isAuthenticated() && (request.auth.uid == resource.data.ownerUid || isAdmin()));
+
+      allow create: if isAuthenticated() &&
+                       isValidProperty(request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (
+                           hasUserProfile() &&
+                           request.resource.data.ownerUid == request.auth.uid &&
+                           request.resource.data.status == 'ativo'
+                         )
+                       );
+
+      allow update: if isAuthenticated() &&
+                       isValidProperty(request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == resource.data.ownerUid &&
+                           areImmutableFieldsUnchanged(['ownerUid', 'id', 'createdAt'])
+                         )
+                       );
+
+      allow delete: if isAuthenticated() &&
+                       (isAdmin() || request.auth.uid == resource.data.ownerUid);
+    }
+
+    // 4. Default deny for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
