@@ -238,8 +238,14 @@ service cloud.firestore {
 
     // 3. Public property listings (no CPF or sensitive PII allowed)
     match /properties/{propertyId} {
-      allow read: if resource.data.status == 'ativo' ||
-                     (isAuthenticated() && (request.auth.uid == resource.data.ownerUid || isAdmin()));
+      allow get: if isAdmin() ||
+                    resource == null ||
+                    resource.data.status == 'ativo' ||
+                    (isAuthenticated() && request.auth.uid == resource.data.ownerUid);
+
+      allow list: if isAdmin() ||
+                     resource.data.status == 'ativo' ||
+                     (isAuthenticated() && request.auth.uid == resource.data.ownerUid);
 
       allow create: if isAuthenticated() &&
                        isValidProperty(request.resource.data) &&

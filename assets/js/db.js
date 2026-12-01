@@ -163,13 +163,13 @@ class IlhaLarStorage {
 
   async seedOfficialToCloud(adminUid) {
     const fb = await waitForFirebase();
+    const existing = await this.getProperties({ allStatus: true });
+    const existingIds = new Set(existing.map((p) => p.id));
     let count = 0;
     for (const item of OFFICIAL_INITIAL_ADS) {
-      const ref = fb.doc(fb.firestore, "properties", item.id);
-      const snap = await fb.getDoc(ref);
-      if (!snap.exists()) {
+      if (!existingIds.has(item.id)) {
         const payload = normalizePropertyPayload({ ...item, ownerUid: adminUid }, adminUid);
-        await fb.setDoc(ref, payload);
+        await fb.setDoc(fb.doc(fb.firestore, "properties", item.id), payload);
         count++;
       }
     }

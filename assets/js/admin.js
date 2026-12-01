@@ -89,10 +89,13 @@ async function atualizarGateAdmin(user) {
 
   if (!adminInitialized) {
     adminInitialized = true;
-    // Semeia automaticamente os 2 imóveis reais na nuvem na primeira entrada do Admin, se vazia
-    const existing = await window.db.getProperties({ allStatus: true });
-    if (existing.length === 0) {
-      await window.db.seedOfficialToCloud(user.uid);
+    try {
+      const existing = await window.db.getProperties({ allStatus: true });
+      if (existing.length === 0) {
+        await window.db.seedOfficialToCloud(user.uid);
+      }
+    } catch (seedErr) {
+      console.error('Erro ao semear imóveis iniciais:', seedErr);
     }
   }
 
