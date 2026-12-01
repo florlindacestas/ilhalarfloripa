@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anunciar Imóvel Grátis - Ilha Lar Floripa</title>
+  <link rel="icon" type="image/png" href="assets/images/logo-icon.png">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Topo / Navbar -->
+  <header>
+    <div class="navbar">
+      <a href="index.html" class="logo-container">
+        <img src="assets/images/logo-horizontal.png" alt="Ilha Lar Floripa" class="logo-img" onerror="this.style.display='none'; document.getElementById('nav-logo-fallback').style.display='flex';">
+        <div id="nav-logo-fallback" class="logo-fallback" style="display: none;">
+          <div class="logo-icon">🌴</div>
+          <div class="logo-text-wrap">
+            <h1>Ilha Lar</h1>
+            <span>Floripa & Região</span>
+          </div>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-outline">← Voltar para Imóveis</a>
+        <a href="admin.html" class="btn btn-outline">⚙️ Meus Anúncios</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal / Formulário de Postagem -->
+  <main class="main-content">
+    <div class="post-form-container">
+      <div style="text-align: center; margin-bottom: 28px;">
+        <span style="background: var(--secondary-light); color: var(--secondary); font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 20px; text-transform: uppercase;">100% Gratuito</span>
+        <h2 style="font-size: 26px; font-weight: 800; color: var(--dark); margin-top: 8px;">Cadastrar Novo Anúncio de Aluguel</h2>
+        <p style="color: var(--gray-600); font-size: 14px;">Os dados e fotos serão armazenados com segurança nesta máquina e exibidos na vitrine.</p>
+      </div>
+
+      <form id="form-anuncio">
+
+        <!-- Seção 1: Tipo de Locação -->
+        <div class="form-section-title">1. Tipo de Aluguel e Valores</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="rentalType">Finalidade da Locação *</label>
+            <select id="rentalType" class="form-control" required onchange="ajustarTipoLocacao()">
+              <option value="anual">Aluguel Anual (Mensal)</option>
+              <option value="temporada">Aluguel Temporada (Diária)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="price" id="label-preco">Valor do Aluguel (R$) *</label>
+            <input type="number" id="price" class="form-control" placeholder="Ex: 2500" required min="1" step="any">
+          </div>
+          <div class="form-group">
+            <label for="period">Periodicidade</label>
+            <select id="period" class="form-control">
+              <option value="mes">Por Mês</option>
+              <option value="diaria">Por Diária</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 14px;">
+          <div class="form-group">
+            <label for="caucao">Condições / Caução / Garantia</label>
+            <input type="text" id="caucao" class="form-control" placeholder="Ex: 1 mês de caução ou Sem fiador">
+          </div>
+          <div class="form-group">
+            <label for="incluso">Taxas inclusas no valor?</label>
+            <input type="text" id="incluso" class="form-control" placeholder="Ex: Água, Luz e IPTU inclusos">
+          </div>
+        </div>
+
+        <!-- Seção 2: Localização em Floripa e Região -->
+        <div class="form-section-title">2. Localização do Imóvel</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="city">Cidade *</label>
+            <select id="city" class="form-control" required onchange="ajustarRegioes()">
+              <option value="Florianópolis" selected>Florianópolis</option>
+              <option value="São José">São José</option>
+              <option value="Palhoça">Palhoça</option>
+              <option value="Biguaçu">Biguaçu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="region">Região *</label>
+            <select id="region" class="form-control" required>
+              <option value="Norte da Ilha">Norte da Ilha</option>
+              <option value="Sul da Ilha">Sul da Ilha</option>
+              <option value="Leste da Ilha">Leste da Ilha</option>
+              <option value="Centro">Centro</option>
+              <option value="Continente">Continente</option>
+              <option value="Região Metropolitana">Região Metropolitana</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="neighborhood">Bairro *</label>
+            <input type="text" id="neighborhood" class="form-control" placeholder="Ex: Ingleses, Carianos, Campeche..." required list="bairros-sugeridos">
+            <datalist id="bairros-sugeridos">
+              <option value="Ingleses"></option>
+              <option value="Carianos"></option>
+              <option value="Campeche"></option>
+              <option value="Canasvieiras"></option>
+              <option value="Rio Vermelho"></option>
+              <option value="Lagoa da Conceição"></option>
+              <option value="Trindade"></option>
+              <option value="Centro"></option>
+              <option value="Jurerê Tradicional"></option>
+              <option value="Jurerê Internacional"></option>
+              <option value="Barra da Lagoa"></option>
+              <option value="Armação"></option>
+              <option value="Coqueiros"></option>
+              <option value="Kobrasol (São José)"></option>
+              <option value="Campinas (São José)"></option>
+              <option value="Pedra Branca (Palhoça)"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="address">Endereço / Condomínio / Referência</label>
+          <input type="text" id="address" class="form-control" placeholder="Ex: Rua Graciliano Manoel Gomes, Condomínio D Pietra...">
+        </div>
+
+        <!-- Seção 3: Características e Comodidades -->
+        <div class="form-section-title">3. Características e Comodidades</div>
+        <div class="form-group">
+          <label for="title">Título do Anúncio *</label>
+          <input type="text" id="title" class="form-control" placeholder="Ex: Apto 2 quartos com churrasqueira a 300m da praia" required>
+        </div>
+
+        <div class="form-grid-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px;">
+          <div class="form-group">
+            <label for="bedrooms">Dormitórios</label>
+            <input type="number" id="bedrooms" class="form-control" value="2" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="bathrooms">Banheiros</label>
+            <input type="number" id="bathrooms" class="form-control" value="1" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="garageSpots">Vagas de Garagem</label>
+            <input type="number" id="garageSpots" class="form-control" value="1" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="maxGuests">Máx. Hóspedes / Pessoas</label>
+            <input type="number" id="maxGuests" class="form-control" value="4" min="1">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="furnished">Mobília</label>
+          <select id="furnished" class="form-control">
+            <option value="sim">100% Mobiliado e Equipado</option>
+            <option value="parcial">Semimobiliado / Parcial</option>
+            <option value="nao">Sem Mobília</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label>Diferenciais e Itens Inclusos (marque todos que tiver):</label>
+          <div class="amenities-selector">
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Ar-condicionado"> Ar-condicionado</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Sacada"> Sacada</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Churrasqueira"> Churrasqueira</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Wi-Fi"> Wi-Fi incluso</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Portão Eletrônico"> Portão Eletrônico</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Vaga de Visita"> Vaga de Visita</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Pet Friendly"> Aceita Pets 🐾</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Piscina"> Piscina</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Próximo à Praia"> Próximo à Praia 🌊</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Área de Serviço"> Área de Serviço</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Elevador"> Elevador</label>
+            <label class="checkbox-label"><input type="checkbox" name="amenity" value="Mobiliado Completo"> Mobiliado Completo</label>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label for="description">Descrição Completa do Imóvel</label>
+          <textarea id="description" class="form-control" rows="4" placeholder="Descreva os detalhes, regras de locação, comodidades do condomínio, proximidades (mercado, farmácia, praia)..."></textarea>
+        </div>
+
+        <!-- Seção 4: Fotos do Imóvel -->
+        <div class="form-section-title">4. Fotos do Imóvel</div>
+        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 12px;">Selecione fotos do seu computador ou celular. As imagens são otimizadas e salvas diretamente nesta máquina.</p>
+        
+        <div class="photo-upload-zone" onclick="document.getElementById('input-fotos').click()">
+          <div style="font-size: 32px; margin-bottom: 8px;">📸</div>
+          <strong style="color: var(--primary);">Clique aqui para selecionar as fotos</strong>
+          <p style="font-size: 12px; color: var(--gray-600); margin-top: 4px;">Você pode escolher várias fotos de uma vez (JPG, PNG, WEBP)</p>
+          <input type="file" id="input-fotos" multiple accept="image/*" style="display: none;" onchange="handleFotoUpload(event)">
+        </div>
+
+        <div id="photo-preview-grid" class="photo-preview-grid"></div>
+
+        <!-- Seção 5: Dados do Anunciante / Contato -->
+        <div class="form-section-title">5. Dados para Contato no WhatsApp</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="advertiserName">Seu Nome / Contato *</label>
+            <input type="text" id="advertiserName" class="form-control" placeholder="Ex: Alexandre" required>
+          </div>
+          <div class="form-group">
+            <label for="advertiserType">Tipo de Anunciante</label>
+            <select id="advertiserType" class="form-control">
+              <option value="proprietario">Direto com Proprietário</option>
+              <option value="corretor">Corretor de Imóveis</option>
+              <option value="imobiliaria">Imobiliária</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="advertiserPhone">WhatsApp (com DDD) *</label>
+            <input type="text" id="advertiserPhone" class="form-control" placeholder="Ex: 48 98432-0989" required oninput="mascararTelefone(this)">
+          </div>
+        </div>
+
+        <!-- Botão de Envio -->
+        <div style="margin-top: 36px; display: flex; gap: 14px;">
+          <button type="submit" id="btn-submit" class="btn btn-primary" style="flex: 2; padding: 14px; font-size: 16px;">
+            🚀 Publicar Anúncio Gratuitamente
+          </button>
+          <a href="index.html" class="btn btn-outline" style="flex: 1; padding: 14px;">Cancelar</a>
+        </div>
+
+      </form>
+    </div>
+  </main>
+
+  <!-- Rodapé -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-text">
+        <strong>Ilha Lar Floripa</strong> &copy; 2026 — O portal gratuito de aluguéis em Florianópolis e Região.
+      </div>
+      <div>
+        <a href="admin.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar Meus Anúncios</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/anunciar.js"></script>
+</body>
+</html>

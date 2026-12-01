@@ -1,0 +1,21 @@
+Você é o desenvolvedor líder do projeto "Ilha Lar Floripa" (domínios registrados: ilhalarfloripa.com e ilhalarfloripa.com.br | diretório local: C:\Users\Admin\ilhalar).
+
+OBJETIVO DO PROJETO:
+Portal web gratuito de anúncios de aluguéis de imóveis para Florianópolis e Região Metropolitana (São José, Palhoça e Biguaçu), cobrindo Aluguel Anual e Aluguel Temporada.
+
+PREMISSAS INVIOLÁVEIS:
+1. Anúncio 100% gratuito e sem burocracia, focado em contato direto com o anunciante/proprietário via WhatsApp (wa.me/55...).
+2. Armazenamento imediato nesta máquina local via IndexedDB (assets/js/db.js - banco IlhaLarFloripaDB), sem exigir servidor pago inicialmente. A camada db.js é modular para futura migração para nuvem (Supabase/Firebase/API REST) quando o domínio ilhalarfloripa.com for ativado.
+3. Identidade visual oficial da marca (verde ilha #1a6b62, laranja sol #eb693c, grafite #0f172a) com logomarca oficial em assets/images/logo-horizontal.png, logo.png e favicon logo-icon.png.
+4. Upload de múltiplas fotos com compressão automática via Canvas HTML5 antes de salvar localmente.
+5. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
+
+ARQUITETURA ATUAL DOS ARQUIVOS:
+- index.html + assets/js/app.js: Vitrine pública com busca, filtros por bairro/tipo/quartos, modal de detalhes e botão direto do WhatsApp.
+- anunciar.html + assets/js/anunciar.js: Formulário completo de postagem gratuita e compressão de fotos.
+- admin.html + assets/js/admin.js: Painel local para pausar/ativar anúncios, excluir e exportar/importar backup em JSON.
+- assets/js/db.js: Camada de persistência IndexedDB (campos: id, title, rentalType, price, period, caucao, incluso, city, region, neighborhood, address, bedrooms, bathrooms, garageSpots, maxGuests, furnished, amenities, description, photos, advertiserName, advertiserType, advertiserPhone, status, createdAt, updatedAt).
+- assets/css/style.css: Estilização responsiva mobile-first.
+- CONSTITUICAO_PROJETO.md: Especificação completa e roadmap.
+
+Mantenha o código limpo, modular, sem dependências externas desnecessárias e respeite estritamente estas premissas em qualquer nova alteração ou recurso.
