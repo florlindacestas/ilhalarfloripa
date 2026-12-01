@@ -87,6 +87,12 @@ async function atualizarGateAdmin(user) {
   dash.style.display = 'block';
   document.getElementById('admin-logged-email').textContent = user.email || 'admin';
 
+  const btnConst = document.getElementById('btn-copiar-constituicao');
+  if (btnConst) {
+    const isOwnerMaster = user.uid === 'ilhalar_admin_principal' || (user.emailVerified && user.email && user.email.toLowerCase() === fb.ADMIN_GOOGLE_EMAIL);
+    btnConst.style.display = isOwnerMaster ? 'inline-flex' : 'none';
+  }
+
   if (!adminInitialized) {
     adminInitialized = true;
     try {
