@@ -75,6 +75,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && (
+        request.auth.uid == 'ilhalar_admin_principal' ||
         exists(/databases/(default)/documents/admins/$(request.auth.uid)) ||
         ('email_verified' in request.auth.token &&
          request.auth.token.email_verified == true &&

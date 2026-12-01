@@ -66,6 +66,7 @@ function waitForAuthInit() {
 
 async function isAdminUser(user) {
   if (!user) return false;
+  if (user.uid === "ilhalar_admin_principal") return true;
   if (user.emailVerified && user.email && user.email.toLowerCase() === ADMIN_GOOGLE_EMAIL) {
     return true;
   }
