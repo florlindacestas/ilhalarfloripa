@@ -4,6 +4,10 @@
 
 let uploadedPhotos = [];
 let currentProfile = null;
+let currentIsAdmin = false;
+let editingProperty = null;
+const urlParams = new URLSearchParams(window.location.search);
+const editPropertyId = urlParams.get('edit');
 
 function showBoxMsg(boxId, message, isError = true) {
   const el = document.getElementById(boxId);
@@ -210,6 +214,7 @@ async function atualizarEstadoAutenticacao(user) {
   const navAdm = document.getElementById('nav-admin-link');
   const footAdm = document.getElementById('footer-admin-link');
   const isAdmin = user ? await fb.isAdminUser(user) : false;
+  currentIsAdmin = isAdmin;
   if (navAdm) navAdm.style.display = isAdmin ? 'inline-flex' : 'none';
   if (footAdm) footAdm.style.display = isAdmin ? 'inline' : 'none';
 
@@ -225,7 +230,7 @@ async function atualizarEstadoAutenticacao(user) {
   }
 
   const profile = await window.db.getUserProfile(user.uid);
-  if (!profile) {
+  if (!profile && !(isAdmin && editPropertyId)) {
     currentProfile = null;
     authGate.style.display = 'block';
     loginBox.style.display = 'none';
@@ -242,25 +247,98 @@ async function atualizarEstadoAutenticacao(user) {
   authGate.style.display = 'none';
   userBar.style.display = 'flex';
   formAnuncio.style.display = 'block';
-  myAdsSection.style.display = 'block';
+  myAdsSection.style.display = profile ? 'block' : 'none';
 
-  document.getElementById('ident-nome').textContent = profile.fullName;
-  document.getElementById('ident-email').textContent = profile.email;
+  document.getElementById('ident-nome').textContent = profile ? profile.fullName : 'Administrador';
+  document.getElementById('ident-email').textContent = profile ? profile.email : (user.email || 'admin');
 
   const lgpdSummary = document.getElementById('lgpd-user-summary');
-  if (lgpdSummary) {
+  if (lgpdSummary && profile) {
     const cpfDig = (profile.cpf || '').replace(/\D/g, '');
     const cpfMasc = cpfDig.length === 11 ? `***.***.${cpfDig.slice(6, 9)}-${cpfDig.slice(9)}` : 'informado';
     const dataConsent = profile.lgpdConsentAt ? new Date(profile.lgpdConsentAt).toLocaleString('pt-BR') : 'registrado';
     lgpdSummary.innerHTML = `Titular: <strong>${profile.fullName}</strong> • CPF: <code>${cpfMasc}</code> (privado) • E-mail: <strong>${profile.email}</strong><br>Consentimento LGPD registrado em: ${dataConsent}.`;
   }
 
-  const advInput = document.getElementById('advertiserName');
-  if (advInput && !advInput.value.trim()) {
-    advInput.value = profile.fullName;
+  if (editPropertyId && (!editingProperty || editingProperty.id !== editPropertyId)) {
+    await carregarAnuncioParaEdicao(editPropertyId, user.uid, isAdmin);
+  } else {
+    const advInput = document.getElementById('advertiserName');
+    if (advInput && !advInput.value.trim() && profile) {
+      advInput.value = profile.fullName;
+    }
   }
 
-  await carregarMeusAnuncios(user.uid);
+  if (profile) {
+    await carregarMeusAnuncios(user.uid);
+  }
+}
+
+async function carregarAnuncioParaEdicao(propId, uid, isAdmin) {
+  const prop = await window.db.getPropertyById(propId);
+  if (!prop) {
+    alert('Anúncio não encontrado para edição.');
+    return;
+  }
+  if (!isAdmin && prop.ownerUid !== uid) {
+    alert('Você não tem permissão para editar este anúncio.');
+    window.location.href = 'anunciar.html';
+    return;
+  }
+
+  editingProperty = prop;
+  const heading = document.querySelector('.post-form-container h2');
+  if (heading) heading.textContent = '✏️ Editar Anúncio de Aluguel';
+  const btnSubmit = document.getElementById('btn-submit');
+  if (btnSubmit) btnSubmit.textContent = '💾 Salvar Alterações do Anúncio';
+
+  document.getElementById('rentalType').value = prop.rentalType || 'temporada';
+  ajustarTipoLocacao();
+  document.getElementById('price').value = prop.price || '';
+  document.getElementById('period').value = prop.period || 'diaria';
+  document.getElementById('caucao').value = prop.caucao || '';
+  document.getElementById('incluso').value = prop.incluso || '';
+  document.getElementById('city').value = prop.city || 'Florianópolis';
+  document.getElementById('region').value = prop.region || 'Norte da Ilha';
+  document.getElementById('neighborhood').value = prop.neighborhood || '';
+  document.getElementById('address').value = prop.address || '';
+  document.getElementById('title').value = prop.title || '';
+  document.getElementById('bedrooms').value = prop.bedrooms ?? 1;
+  document.getElementById('bathrooms').value = prop.bathrooms ?? 1;
+  document.getElementById('garageSpots').value = prop.garageSpots ?? 0;
+  document.getElementById('maxGuests').value = prop.maxGuests ?? 1;
+  document.getElementById('furnished').value = prop.furnished || 'sim';
+  document.getElementById('description').value = prop.description || '';
+  document.getElementById('advertiserName').value = prop.advertiserName || '';
+  document.getElementById('advertiserType').value = prop.advertiserType || 'proprietario';
+
+  const phoneInput = document.getElementById('advertiserPhone');
+  phoneInput.value = prop.advertiserPhone || '';
+  mascararTelefone(phoneInput);
+
+  // Marca comodidades existentes e preserva comodidades personalizadas
+  const amenitiesSet = new Set(Array.isArray(prop.amenities) ? prop.amenities : []);
+  const selector = document.querySelector('.amenities-selector');
+  document.querySelectorAll('input[name="amenity"]').forEach((cb) => {
+    if (amenitiesSet.has(cb.value)) {
+      cb.checked = true;
+      amenitiesSet.delete(cb.value);
+    } else {
+      cb.checked = false;
+    }
+  });
+  amenitiesSet.forEach((customVal) => {
+    if (!selector) return;
+    const lbl = document.createElement('label');
+    lbl.className = 'checkbox-label';
+    lbl.innerHTML = `<input type="checkbox" name="amenity" checked> `;
+    lbl.querySelector('input').value = customVal;
+    lbl.appendChild(document.createTextNode(customVal));
+    selector.appendChild(lbl);
+  });
+
+  uploadedPhotos = Array.isArray(prop.photos) ? [...prop.photos] : [];
+  renderizarPreviewFotos();
 }
 
 async function baixarMeusDadosLgpd() {
@@ -321,6 +399,7 @@ async function carregarMeusAnuncios(uid) {
           </div>
         </div>
         <div style="display: flex; gap: 8px;">
+          <a href="anunciar.html?edit=${encodeURIComponent(prop.id)}" class="btn btn-outline btn-sm">✏️ Editar</a>
           <button type="button" class="btn btn-outline btn-sm" onclick="alternarMeuAnuncio('${prop.id}')">${isAtivo ? '⏸️ Pausar' : '▶️ Ativar'}</button>
           <button type="button" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="excluirMeuAnuncio('${prop.id}')">🗑️ Excluir</button>
         </div>
@@ -475,14 +554,14 @@ document.getElementById('form-anuncio').addEventListener('submit', async functio
   e.preventDefault();
 
   const fb = await window.db.isReady;
-  if (!fb || !fb.auth.currentUser || !currentProfile) {
+  if (!fb || !fb.auth.currentUser || (!currentProfile && !(currentIsAdmin && editingProperty))) {
     alert('Por favor, conclua sua identificação (Nome, CPF e E-mail ou Google) antes de publicar.');
     return;
   }
 
   const btnSubmit = document.getElementById('btn-submit');
   btnSubmit.disabled = true;
-  btnSubmit.innerText = 'Publicando anúncio online...';
+  btnSubmit.innerText = editingProperty ? 'Salvando alterações...' : 'Publicando anúncio online...';
 
   try {
     const amenities = [];
@@ -493,7 +572,15 @@ document.getElementById('form-anuncio').addEventListener('submit', async functio
     const photosToSave = uploadedPhotos.length > 0 ? uploadedPhotos : ['assets/images/logo.png'];
 
     const novoAnuncio = {
-      ownerUid: fb.auth.currentUser.uid,
+      ...(editingProperty ? {
+        id: editingProperty.id,
+        ownerUid: editingProperty.ownerUid,
+        createdAt: editingProperty.createdAt,
+        status: editingProperty.status
+      } : {
+        ownerUid: fb.auth.currentUser.uid,
+        status: 'ativo'
+      }),
       title: document.getElementById('title').value.trim(),
       rentalType: document.getElementById('rentalType').value,
       price: parseFloat(document.getElementById('price').value),
@@ -514,18 +601,22 @@ document.getElementById('form-anuncio').addEventListener('submit', async functio
       photos: photosToSave,
       advertiserName: document.getElementById('advertiserName').value.trim(),
       advertiserType: document.getElementById('advertiserType').value,
-      advertiserPhone: document.getElementById('advertiserPhone').value.replace(/\D/g, ''),
-      status: 'ativo'
+      advertiserPhone: document.getElementById('advertiserPhone').value.replace(/\D/g, '')
     };
 
     await window.db.saveProperty(novoAnuncio);
 
-    alert('🎉 Parabéns! Seu anúncio gratuito foi publicado online e já está visível para todos!');
-    window.location.href = 'index.html';
+    if (editingProperty) {
+      alert('✅ Alterações salvas com sucesso!');
+      window.location.href = currentIsAdmin ? 'admin.html' : 'anunciar.html';
+    } else {
+      alert('🎉 Parabéns! Seu anúncio gratuito foi publicado online e já está visível para todos!');
+      window.location.href = 'index.html';
+    }
   } catch (error) {
     console.error('Erro ao salvar anúncio:', error);
-    alert('Não foi possível publicar o anúncio: ' + (error.message || 'verifique os campos e tente novamente.'));
+    alert('Não foi possível salvar o anúncio: ' + (error.message || 'verifique os campos e tente novamente.'));
     btnSubmit.disabled = false;
-    btnSubmit.innerText = '🚀 Publicar Anúncio Gratuitamente';
+    btnSubmit.innerText = editingProperty ? '💾 Salvar Alterações do Anúncio' : '🚀 Publicar Anúncio Gratuitamente';
   }
 });

@@ -183,6 +183,9 @@ async function carregarTabela() {
         </td>
         <td style="padding: 12px 16px; text-align: right;">
           <div style="display: inline-flex; gap: 6px;">
+            <a href="anunciar.html?edit=${encodeURIComponent(prop.id)}" class="btn btn-outline btn-sm" title="Editar dados, valor ou fotos deste anúncio">
+              ✏️ Editar
+            </a>
             <button class="btn btn-outline btn-sm" onclick="alternarStatus('${prop.id}')" title="${isAtivo ? 'Pausar anúncio na vitrine' : 'Ativar anúncio'}">
               ${isAtivo ? '⏸️ Pausar' : '▶️ Ativar'}
             </button>
