@@ -321,8 +321,8 @@
         </div>
 
         <!-- Seção 4: Fotos do Imóvel -->
-        <div class="form-section-title">4. Fotos do Imóvel</div>
-        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 12px;">Selecione até 6 fotos do seu computador ou celular. As imagens são otimizadas automaticamente para publicação online.</p>
+        <div class="form-section-title">4. Fotos (com Foto de Capa) e Vídeo do Imóvel</div>
+        <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 12px;">Selecione até 6 fotos do seu computador ou celular. Clique em <strong>Definir Capa</strong> na foto que desejar deixar em destaque na vitrine.</p>
         
         <div class="photo-upload-zone" onclick="document.getElementById('input-fotos').click()">
           <div style="font-size: 32px; margin-bottom: 8px;">📸</div>
@@ -332,6 +332,12 @@
         </div>
 
         <div id="photo-preview-grid" class="photo-preview-grid"></div>
+
+        <div class="form-group" style="margin-top: 18px;">
+          <label for="videoUrl">🎬 Vídeo do Imóvel <small style="color: var(--gray-600);">(opcional — link do YouTube, Shorts, Vimeo, Instagram, Google Drive ou arquivo .mp4)</small></label>
+          <input type="url" id="videoUrl" class="form-control" placeholder="Ex: https://youtube.com/watch?v=... ou https://youtu.be/..." oninput="atualizarPreviewVideo()">
+          <div id="video-preview-box" style="margin-top: 10px;"></div>
+        </div>
 
         <!-- Seção 5: Dados do Anunciante / Contato -->
         <div class="form-section-title">5. Dados para Contato no WhatsApp</div>

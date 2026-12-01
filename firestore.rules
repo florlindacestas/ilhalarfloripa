@@ -29,7 +29,7 @@ rules_version = '2';
 //
 // Collection: properties/{propertyId}
 // Document ID: Auto-generated or custom property ID (public catalog; NEVER store CPF or PII)
-// Fields (all required, strict schema via hasOnly + hasAll):
+// Fields (26 required + 1 optional, strict schema via hasOnly + hasAll):
 //   - id: string (required, immutable for non-admin, 1..128 chars)
 //   - ownerUid: string (required, immutable for non-admin, must equal auth.uid on create for non-admin, 1..128 chars)
 //   - title: string (required, 3..140 chars)
@@ -50,6 +50,7 @@ rules_version = '2';
 //   - amenities: list<string> (required, max 20 items, each string 1..60 chars)
 //   - description: string (required, 0..3000 chars)
 //   - photos: list<string> (required, max 8 items, each string 1..200000 chars)
+//   - videoUrl: string (optional, 0..500 chars, empty or http(s)://...)
 //   - advertiserName: string (required, 2..100 chars)
 //   - advertiserType: string (required, 'proprietario' | 'corretor' | 'imobiliaria')
 //   - advertiserPhone: string (required, 8..25 chars)
@@ -159,15 +160,16 @@ service cloud.firestore {
     }
 
     function isValidProperty(data) {
-      let propertyFields = [
+      let requiredFields = [
         'id', 'ownerUid', 'title', 'rentalType', 'price', 'period',
         'caucao', 'incluso', 'city', 'region', 'neighborhood', 'address',
         'bedrooms', 'bathrooms', 'garageSpots', 'maxGuests', 'furnished',
         'amenities', 'description', 'photos', 'advertiserName',
         'advertiserType', 'advertiserPhone', 'status', 'createdAt', 'updatedAt'
       ];
-      return data.keys().hasOnly(propertyFields) &&
-             data.keys().size() == 26 &&
+      let allowedFields = requiredFields.concat(['videoUrl']);
+      return data.keys().hasOnly(allowedFields) &&
+             data.keys().hasAll(requiredFields) &&
              data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
              data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
              data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
@@ -188,6 +190,7 @@ service cloud.firestore {
              isValidAmenities(data.amenities) &&
              data.description is string && data.description.size() <= 3000 &&
              isValidPhotos(data.photos) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500 && (data.videoUrl == '' || data.videoUrl.matches('^https?://.*')))) &&
              data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 100 &&
              data.advertiserType is string && data.advertiserType in ['proprietario', 'corretor', 'imobiliaria'] &&
              data.advertiserPhone is string && data.advertiserPhone.size() >= 8 && data.advertiserPhone.size() <= 25 &&

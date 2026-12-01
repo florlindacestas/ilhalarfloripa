@@ -309,6 +309,11 @@ async function carregarAnuncioParaEdicao(propId, uid, isAdmin) {
   document.getElementById('maxGuests').value = prop.maxGuests ?? 1;
   document.getElementById('furnished').value = prop.furnished || 'sim';
   document.getElementById('description').value = prop.description || '';
+  const videoEl = document.getElementById('videoUrl');
+  if (videoEl) {
+    videoEl.value = prop.videoUrl || '';
+    atualizarPreviewVideo();
+  }
   document.getElementById('advertiserName').value = prop.advertiserName || '';
   document.getElementById('advertiserType').value = prop.advertiserType || 'proprietario';
 
@@ -535,14 +540,41 @@ function renderizarPreviewFotos() {
   container.innerHTML = '';
 
   uploadedPhotos.forEach((photoUrl, idx) => {
+    const isCover = idx === 0;
     const div = document.createElement('div');
-    div.className = 'preview-item';
+    div.className = 'preview-item' + (isCover ? ' is-cover' : '');
     div.innerHTML = `
       <img src="${photoUrl}" alt="Foto ${idx + 1}">
+      ${isCover
+        ? '<span class="preview-cover-badge">⭐ CAPA</span>'
+        : `<button type="button" class="preview-set-cover" onclick="definirFotoCapa(${idx})">Definir Capa</button>`}
       <button type="button" class="preview-remove" onclick="removerFoto(${idx})" title="Remover foto">&times;</button>
     `;
     container.appendChild(div);
   });
+}
+
+function definirFotoCapa(index) {
+  if (index <= 0 || index >= uploadedPhotos.length) return;
+  const [chosen] = uploadedPhotos.splice(index, 1);
+  uploadedPhotos.unshift(chosen);
+  renderizarPreviewFotos();
+}
+
+function atualizarPreviewVideo() {
+  const input = document.getElementById('videoUrl');
+  const box = document.getElementById('video-preview-box');
+  if (!input || !box) return;
+  const url = input.value.trim();
+  if (!url) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!/^https?:\/\/.+/i.test(url)) {
+    box.innerHTML = '<small style="color: #dc2626;">Informe um link completo começando com https:// ou http://</small>';
+    return;
+  }
+  box.innerHTML = window.renderVideoHtml ? window.renderVideoHtml(url) : '';
 }
 
 function removerFoto(index) {
@@ -599,6 +631,7 @@ document.getElementById('form-anuncio').addEventListener('submit', async functio
       amenities,
       description: document.getElementById('description').value.trim(),
       photos: photosToSave,
+      videoUrl: document.getElementById('videoUrl') ? document.getElementById('videoUrl').value.trim() : '',
       advertiserName: document.getElementById('advertiserName').value.trim(),
       advertiserType: document.getElementById('advertiserType').value,
       advertiserPhone: document.getElementById('advertiserPhone').value.replace(/\D/g, '')

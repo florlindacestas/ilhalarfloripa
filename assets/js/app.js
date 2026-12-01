@@ -90,7 +90,7 @@ function renderCard(prop) {
       <div class="card-image-wrap" onclick="abrirModal('${prop.id}')" style="cursor: pointer;">
         <img src="${fotoPrincipal}" alt="${prop.title}" class="card-image" loading="lazy">
         <span class="card-badge-type ${badgeClass}">${badgeText}</span>
-        <span class="card-badge-direct">Direto c/ ${prop.advertiserType === 'proprietario' ? 'Proprietário' : 'Anunciante'}</span>
+        <span class="card-badge-direct">${prop.videoUrl ? '🎬 Com Vídeo • ' : ''}Direto c/ ${prop.advertiserType === 'proprietario' ? 'Proprietário' : 'Anunciante'}</span>
         <div class="card-price-tag">
           R$ ${parseFloat(prop.price).toLocaleString('pt-BR')} <span>${periodText}</span>
         </div>
@@ -192,11 +192,20 @@ async function abrirModal(id) {
     <span class="amenity-pill" style="font-size: 13px; padding: 6px 12px; background: var(--primary-light); color: var(--primary-hover);">✓ ${a}</span>
   `).join('');
 
+  const videoHtml = prop.videoUrl && window.renderVideoHtml ? window.renderVideoHtml(prop.videoUrl) : '';
+
   modalCorpo.innerHTML = `
     <!-- Galeria de Fotos -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px;">
       ${fotosHtml}
     </div>
+
+    ${videoHtml ? `
+      <div style="margin-bottom: 20px;">
+        <h5 style="font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #1e293b;">🎬 Vídeo do Imóvel:</h5>
+        ${videoHtml}
+      </div>
+    ` : ''}
 
     <!-- Preço e Localização -->
     <div style="background: #f8fafc; padding: 18px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">

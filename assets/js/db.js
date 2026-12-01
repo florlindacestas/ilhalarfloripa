@@ -111,6 +111,9 @@ function normalizePropertyPayload(property, currentUid) {
   const rentalType = property.rentalType === "anual" ? "anual" : "temporada";
   const period = property.period === "mes" ? "mes" : "diaria";
 
+  const rawVideo = String(property.videoUrl || "").trim().slice(0, 500);
+  const videoUrl = /^https?:\/\/.+/i.test(rawVideo) ? rawVideo : "";
+
   return {
     id: String(id).slice(0, 128),
     ownerUid: String(property.ownerUid || currentUid || "admin").slice(0, 128),
@@ -138,6 +141,7 @@ function normalizePropertyPayload(property, currentUid) {
       .map((p) => String(p).trim())
       .filter((p) => p.length > 0 && p.length <= 200000)
       .slice(0, 8),
+    videoUrl,
     advertiserName: String(property.advertiserName || "Anunciante").trim().slice(0, 100),
     advertiserType: advType,
     advertiserPhone: String(property.advertiserPhone || "48984320989").replace(/\D/g, "").slice(0, 25) || "48984320989",
@@ -146,6 +150,28 @@ function normalizePropertyPayload(property, currentUid) {
     updatedAt: now.slice(0, 50)
   };
 }
+
+// Helper compartilhado para renderizar player/link seguro de vídeo (YouTube, Vimeo, MP4 ou link externo)
+window.renderVideoHtml = function (rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!/^https?:\/\/.+/i.test(url)) return "";
+
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/);
+  if (ytMatch) {
+    return `<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; background: #000;"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/);
+  if (vimeoMatch) {
+    return `<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; background: #000;"><iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe></div>`;
+  }
+
+  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
+    return `<video controls playsinline preload="metadata" style="width: 100%; max-height: 360px; border-radius: 10px; background: #000;" src="${url.replace(/"/g, '&quot;')}"></video>`;
+  }
+
+  return `<a href="${url.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">▶️ Assistir Vídeo do Imóvel (Abrir Link)</a>`;
+};
 
 class IlhaLarStorage {
   constructor() {
