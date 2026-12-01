@@ -126,39 +126,14 @@ service cloud.firestore {
       return val is timestamp || validStringLength(val, 1, 50);
     }
 
-    function isValidAmenitiesItems(p) {
-      return validStringLength(p[0], 1, 60) && validStringLength(p[1], 1, 60) &&
-             validStringLength(p[2], 1, 60) && validStringLength(p[3], 1, 60) &&
-             validStringLength(p[4], 1, 60) && validStringLength(p[5], 1, 60) &&
-             validStringLength(p[6], 1, 60) && validStringLength(p[7], 1, 60) &&
-             validStringLength(p[8], 1, 60) && validStringLength(p[9], 1, 60) &&
-             validStringLength(p[10], 1, 60) && validStringLength(p[11], 1, 60) &&
-             validStringLength(p[12], 1, 60) && validStringLength(p[13], 1, 60) &&
-             validStringLength(p[14], 1, 60) && validStringLength(p[15], 1, 60) &&
-             validStringLength(p[16], 1, 60) && validStringLength(p[17], 1, 60) &&
-             validStringLength(p[18], 1, 60) && validStringLength(p[19], 1, 60);
-    }
-
     function isValidAmenities(arr) {
       return arr is list && arr.size() <= 20 &&
-             isValidAmenitiesItems(arr.concat([
-               '_', '_', '_', '_', '_', '_', '_', '_', '_', '_',
-               '_', '_', '_', '_', '_', '_', '_', '_', '_', '_'
-             ]));
-    }
-
-    function isValidPhotosItems(p) {
-      return validStringLength(p[0], 1, 200000) && validStringLength(p[1], 1, 200000) &&
-             validStringLength(p[2], 1, 200000) && validStringLength(p[3], 1, 200000) &&
-             validStringLength(p[4], 1, 200000) && validStringLength(p[5], 1, 200000) &&
-             validStringLength(p[6], 1, 200000) && validStringLength(p[7], 1, 200000);
+             (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 60));
     }
 
     function isValidPhotos(arr) {
       return arr is list && arr.size() <= 8 &&
-             isValidPhotosItems(arr.concat([
-               '_', '_', '_', '_', '_', '_', '_', '_'
-             ]));
+             (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 200000));
     }
 
     // =========================================================================
@@ -191,34 +166,34 @@ service cloud.firestore {
         'amenities', 'description', 'photos', 'advertiserName',
         'advertiserType', 'advertiserPhone', 'status', 'createdAt', 'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, propertyFields) &&
-             hasRequiredFields(data, propertyFields) &&
-             validStringLength(data.id, 1, 128) &&
-             validStringLength(data.ownerUid, 1, 128) &&
-             validStringLength(data.title, 3, 140) &&
+      return data.keys().hasOnly(propertyFields) &&
+             data.keys().size() == 26 &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
              data.rentalType is string && data.rentalType in ['anual', 'temporada'] &&
              data.price is number && data.price > 0 &&
              data.period is string && data.period in ['mes', 'diaria'] &&
-             validStringLength(data.caucao, 0, 100) &&
-             validStringLength(data.incluso, 0, 200) &&
-             validStringLength(data.city, 2, 80) &&
-             validStringLength(data.region, 2, 80) &&
-             validStringLength(data.neighborhood, 2, 80) &&
-             validStringLength(data.address, 0, 180) &&
+             data.caucao is string && data.caucao.size() <= 100 &&
+             data.incluso is string && data.incluso.size() <= 200 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.region is string && data.region.size() >= 2 && data.region.size() <= 80 &&
+             data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+             data.address is string && data.address.size() <= 180 &&
              data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 20 &&
              data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 20 &&
              data.garageSpots is number && data.garageSpots >= 0 && data.garageSpots <= 20 &&
              data.maxGuests is number && data.maxGuests >= 0 && data.maxGuests <= 50 &&
              data.furnished is string && data.furnished in ['sim', 'parcial', 'nao', 'mobiliado', 'semimobiliado', 'sem_mobilia'] &&
              isValidAmenities(data.amenities) &&
-             validStringLength(data.description, 0, 3000) &&
+             data.description is string && data.description.size() <= 3000 &&
              isValidPhotos(data.photos) &&
-             validStringLength(data.advertiserName, 2, 100) &&
+             data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 100 &&
              data.advertiserType is string && data.advertiserType in ['proprietario', 'corretor', 'imobiliaria'] &&
-             validStringLength(data.advertiserPhone, 8, 25) &&
+             data.advertiserPhone is string && data.advertiserPhone.size() >= 8 && data.advertiserPhone.size() <= 25 &&
              data.status is string && data.status in ['ativo', 'pausado'] &&
-             validStringLength(data.createdAt, 1, 50) &&
-             validStringLength(data.updatedAt, 1, 50);
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50 &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 50;
     }
 
     // =========================================================================
