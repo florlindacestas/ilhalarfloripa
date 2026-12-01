@@ -11,6 +11,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     await window.db.seedIfEmpty();
     await carregarImoveis();
 
+    // Aviso discreto de privacidade LGPD
+    try {
+      if (localStorage.getItem('ilhalar_lgpd_notice_ok') !== 'true') {
+        const banner = document.getElementById('lgpd-banner');
+        if (banner) banner.style.display = 'flex';
+      }
+    } catch (e) {}
+
     // Mostra botão Gerenciar apenas se o administrador estiver logado
     if (window.db && window.db.isReady) {
       window.db.isReady.then(async (fb) => {
@@ -256,4 +264,10 @@ async function abrirModal(id) {
 function fecharModal(e) {
   const modal = document.getElementById('modal-detalhes');
   modal.classList.remove('active');
+}
+
+function aceitarAvisoLgpd() {
+  try { localStorage.setItem('ilhalar_lgpd_notice_ok', 'true'); } catch (e) {}
+  const banner = document.getElementById('lgpd-banner');
+  if (banner) banner.style.display = 'none';
 }

@@ -96,6 +96,12 @@
                 <input type="password" id="reg-senha" class="form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
               </div>
             </div>
+            <label style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 12.5px; color: #334155; cursor: pointer; line-height: 1.5;">
+              <input type="checkbox" id="reg-lgpd" required style="margin-top: 3px; width: 16px; height: 16px; accent-color: var(--primary);">
+              <span>
+                Li e concordo com a <a href="privacidade.html" target="_blank" style="color: var(--primary); font-weight: 700;">Política de Privacidade (LGPD)</a> e os <a href="termos.html" target="_blank" style="color: var(--primary); font-weight: 700;">Termos de Uso</a>, autorizando o uso privado do meu Nome, CPF e E-mail para identificação e segurança do portal.
+              </span>
+            </label>
             <button type="submit" id="btn-reg-submit" class="btn btn-success" style="width: 100%; margin-top: 16px; padding: 12px; justify-content: center;">
               ✅ Criar Cadastro Gratuito e Continuar
             </button>
@@ -146,6 +152,12 @@
                 <input type="text" id="comp-cpf" class="form-control" placeholder="000.000.000-00" required maxlength="14" oninput="mascararCpfInput(this)">
               </div>
             </div>
+            <label style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 12.5px; color: #334155; cursor: pointer; line-height: 1.5;">
+              <input type="checkbox" id="comp-lgpd" required style="margin-top: 3px; width: 16px; height: 16px; accent-color: var(--primary);">
+              <span>
+                Li e concordo com a <a href="privacidade.html" target="_blank" style="color: var(--primary); font-weight: 700;">Política de Privacidade (LGPD)</a> e os <a href="termos.html" target="_blank" style="color: var(--primary); font-weight: 700;">Termos de Uso</a>, autorizando o armazenamento privado do meu Nome, CPF e E-mail para identificação do anúncio.
+              </span>
+            </label>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; flex-wrap: wrap;">
               <button type="button" onclick="sairContaAnunciante()" class="btn btn-outline btn-sm">Trocar Conta</button>
               <button type="submit" id="btn-comp-submit" class="btn btn-success" style="padding: 11px 24px;">✅ Salvar e Liberar Formulário</button>
@@ -323,6 +335,9 @@
 
         <!-- Seção 5: Dados do Anunciante / Contato -->
         <div class="form-section-title">5. Dados para Contato no WhatsApp</div>
+        <p style="font-size: 12.5px; color: var(--gray-600); margin-bottom: 12px;">
+          ℹ️ O <strong>Nome de Contato</strong> e o <strong>WhatsApp</strong> abaixo ficam visíveis publicamente no anúncio para interessados falarem com você. Seu CPF e e-mail de cadastro permanecem privados (LGPD).
+        </p>
         <div class="form-grid-3">
           <div class="form-group">
             <label for="advertiserName">Seu Nome / Contato *</label>
@@ -356,6 +371,16 @@
       <div id="my-ads-section" style="display: none; margin-top: 38px; padding-top: 28px; border-top: 2px solid var(--gray-200);">
         <h3 style="font-size: 18px; font-weight: 800; color: var(--dark); margin-bottom: 14px;">🏠 Meus Anúncios Publicados</h3>
         <div id="my-ads-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+
+        <!-- Portal de Privacidade e Direitos do Titular (LGPD Art. 18) -->
+        <div style="margin-top: 28px; background: #f8fafc; border: 1px solid var(--gray-200); border-radius: 10px; padding: 18px;">
+          <h4 style="font-size: 15px; font-weight: 800; color: var(--dark); margin-bottom: 6px;">🔒 Meus Dados e Privacidade (LGPD — Lei nº 13.709/2018)</h4>
+          <p id="lgpd-user-summary" style="font-size: 13px; color: var(--gray-600); line-height: 1.6; margin-bottom: 14px;"></p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" onclick="baixarMeusDadosLgpd()" class="btn btn-outline btn-sm">📥 Baixar Meus Dados (Portabilidade JSON)</button>
+            <button type="button" onclick="excluirMinhaContaLgpd()" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;">🗑️ Excluir Minha Conta e Anúncios (Art. 18)</button>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -366,7 +391,9 @@
       <div class="footer-text">
         <strong>Ilha Lar Floripa</strong> &copy; 2026 — O portal gratuito de aluguéis em Florianópolis e Região.
       </div>
-      <div>
+      <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+        <a href="privacidade.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">🔒 Privacidade (LGPD)</a>
+        <a href="termos.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">📄 Termos de Uso</a>
         <a href="admin.html" id="footer-admin-link" style="display: none; color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar</a>
       </div>
     </div>

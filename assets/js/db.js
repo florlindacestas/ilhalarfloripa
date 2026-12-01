@@ -196,12 +196,35 @@ class IlhaLarStorage {
       cpf: String(profileData.cpf || "").replace(/\D/g, "").slice(0, 11),
       email: String(profileData.email || "").trim().toLowerCase().slice(0, 150),
       authProvider: profileData.authProvider === "google" ? "google" : "password",
+      lgpdConsent: profileData.lgpdConsent === true,
+      lgpdConsentAt: existing && existing.lgpdConsentAt ? existing.lgpdConsentAt : (profileData.lgpdConsentAt || now),
       createdAt: existing && existing.createdAt ? existing.createdAt : now,
       updatedAt: now
     };
 
     await fb.setDoc(ref, payload);
     return payload;
+  }
+
+  async deleteMyAccountAndData() {
+    const fb = await waitForFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) throw new Error("Nenhum usuário autenticado.");
+
+    // 1. Excluir todos os anúncios pertencentes ao usuário
+    const myAds = await this.getProperties({ ownerUid: user.uid, allStatus: true });
+    for (const ad of myAds) {
+      if (ad.ownerUid === user.uid) {
+        await fb.deleteDoc(fb.doc(fb.firestore, "properties", ad.id));
+      }
+    }
+
+    // 2. Excluir perfil privado (CPF, nome, email)
+    await fb.deleteDoc(fb.doc(fb.firestore, "users", user.uid));
+
+    // 3. Excluir conta do Firebase Auth
+    await fb.deleteUser(user);
+    return true;
   }
 
   async listUsers() {

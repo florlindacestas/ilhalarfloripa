@@ -78,12 +78,16 @@ async function cadastrarComEmail(e) {
   const cpf = cpfRaw.replace(/\D/g, '');
   const email = document.getElementById('reg-email').value.trim().toLowerCase();
   const senha = document.getElementById('reg-senha').value;
+  const lgpdChecked = document.getElementById('reg-lgpd').checked;
 
   if (fullName.length < 3) {
     return showBoxMsg('auth-msg', 'Informe seu nome completo.', true);
   }
   if (!fb.validarCPF(cpf)) {
     return showBoxMsg('auth-msg', 'CPF inválido. Confira os 11 dígitos informados.', true);
+  }
+  if (!lgpdChecked) {
+    return showBoxMsg('auth-msg', 'Você precisa aceitar a Política de Privacidade (LGPD) e os Termos de Uso.', true);
   }
 
   const btn = document.getElementById('btn-reg-submit');
@@ -97,7 +101,9 @@ async function cadastrarComEmail(e) {
       fullName,
       cpf,
       email,
-      authProvider: 'password'
+      authProvider: 'password',
+      lgpdConsent: true,
+      lgpdConsentAt: new Date().toISOString()
     });
     await atualizarEstadoAutenticacao(cred.user);
   } catch (err) {
@@ -150,12 +156,16 @@ async function salvarPerfilGoogle(e) {
 
   const fullName = document.getElementById('comp-nome').value.trim();
   const cpf = document.getElementById('comp-cpf').value.replace(/\D/g, '');
+  const lgpdChecked = document.getElementById('comp-lgpd').checked;
 
   if (fullName.length < 3) {
     return showBoxMsg('cpf-msg', 'Informe seu nome completo.', true);
   }
   if (!fb.validarCPF(cpf)) {
     return showBoxMsg('cpf-msg', 'CPF inválido. Confira os 11 dígitos.', true);
+  }
+  if (!lgpdChecked) {
+    return showBoxMsg('cpf-msg', 'Você precisa aceitar a Política de Privacidade (LGPD) e os Termos de Uso.', true);
   }
 
   const btn = document.getElementById('btn-comp-submit');
@@ -167,7 +177,9 @@ async function salvarPerfilGoogle(e) {
       fullName,
       cpf,
       email: user.email,
-      authProvider: 'google'
+      authProvider: 'google',
+      lgpdConsent: true,
+      lgpdConsentAt: new Date().toISOString()
     });
     await atualizarEstadoAutenticacao(user);
   } catch (err) {
@@ -235,12 +247,55 @@ async function atualizarEstadoAutenticacao(user) {
   document.getElementById('ident-nome').textContent = profile.fullName;
   document.getElementById('ident-email').textContent = profile.email;
 
+  const lgpdSummary = document.getElementById('lgpd-user-summary');
+  if (lgpdSummary) {
+    const cpfDig = (profile.cpf || '').replace(/\D/g, '');
+    const cpfMasc = cpfDig.length === 11 ? `***.***.${cpfDig.slice(6, 9)}-${cpfDig.slice(9)}` : 'informado';
+    const dataConsent = profile.lgpdConsentAt ? new Date(profile.lgpdConsentAt).toLocaleString('pt-BR') : 'registrado';
+    lgpdSummary.innerHTML = `Titular: <strong>${profile.fullName}</strong> • CPF: <code>${cpfMasc}</code> (privado) • E-mail: <strong>${profile.email}</strong><br>Consentimento LGPD registrado em: ${dataConsent}.`;
+  }
+
   const advInput = document.getElementById('advertiserName');
   if (advInput && !advInput.value.trim()) {
     advInput.value = profile.fullName;
   }
 
   await carregarMeusAnuncios(user.uid);
+}
+
+async function baixarMeusDadosLgpd() {
+  const fb = await window.db.isReady;
+  if (!fb || !fb.auth.currentUser || !currentProfile) return;
+  const myAds = await window.db.getProperties({ ownerUid: fb.auth.currentUser.uid, allStatus: true });
+  const exportObj = {
+    exportadoEm: new Date().toISOString(),
+    titular: currentProfile,
+    anuncios: myAds.filter((p) => p.ownerUid === fb.auth.currentUser.uid)
+  };
+  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+  const a = document.createElement('a');
+  a.setAttribute('href', dataStr);
+  a.setAttribute('download', `meus_dados_lgpd_ilhalar_${new Date().toISOString().slice(0, 10)}.json`);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function excluirMinhaContaLgpd() {
+  if (!confirm('Atenção (LGPD Art. 18): Isso excluirá permanentemente sua conta, seu CPF, seu e-mail e TODOS os seus anúncios publicados no portal. Deseja continuar?')) {
+    return;
+  }
+  try {
+    await window.db.deleteMyAccountAndData();
+    alert('✅ Sua conta, seus dados pessoais e seus anúncios foram excluídos permanentemente.');
+    window.location.href = 'index.html';
+  } catch (err) {
+    if (err && err.code === 'auth/requires-recent-login') {
+      alert('Por segurança, saia e faça login novamente agora antes de confirmar a exclusão definitiva da conta.');
+    } else {
+      alert('Erro ao excluir dados: ' + (err && err.message ? err.message : 'tente novamente.'));
+    }
+  }
 }
 
 async function carregarMeusAnuncios(uid) {

@@ -22,6 +22,8 @@ rules_version = '2';
 //   - cpf: string (required, 11 numeric digits ^[0-9]{11}$)
 //   - email: string (required, 5..150 chars, valid email format)
 //   - authProvider: string (required, 'google' | 'password')
+//   - lgpdConsent: bool (required, must be true)
+//   - lgpdConsentAt: timestamp | string (required, immutable; if string, 1..50 chars)
 //   - createdAt: timestamp | string (required, immutable; if string, 1..50 chars)
 //   - updatedAt: timestamp | string (required; if string, 1..50 chars)
 //
@@ -155,7 +157,8 @@ service cloud.firestore {
 
     function isValidUser(data, uid) {
       let userFields = [
-        'uid', 'fullName', 'cpf', 'email', 'authProvider', 'createdAt', 'updatedAt'
+        'uid', 'fullName', 'cpf', 'email', 'authProvider',
+        'lgpdConsent', 'lgpdConsentAt', 'createdAt', 'updatedAt'
       ];
       return hasOnlyAllowedFields(data, userFields) &&
              hasRequiredFields(data, userFields) &&
@@ -164,6 +167,8 @@ service cloud.firestore {
              isValidCpf(data.cpf) &&
              isValidEmail(data.email) &&
              data.authProvider is string && data.authProvider in ['google', 'password'] &&
+             data.lgpdConsent is bool && data.lgpdConsent == true &&
+             isValidDateOrTimestamp(data.lgpdConsentAt) &&
              isValidDateOrTimestamp(data.createdAt) &&
              isValidDateOrTimestamp(data.updatedAt);
     }
@@ -225,9 +230,9 @@ service cloud.firestore {
                        isValidUser(request.resource.data, uid);
       allow update: if (isOwner(uid) || isAdmin()) &&
                        uidNotModified() &&
-                       areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt', 'lgpdConsentAt']) &&
                        isValidUser(request.resource.data, uid);
-      allow delete: if isAdmin();
+      allow delete: if isOwner(uid) || isAdmin();
     }
 
     // 3. Public property listings (no CPF or sensitive PII allowed)

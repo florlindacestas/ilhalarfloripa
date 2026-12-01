@@ -192,12 +192,22 @@
         <strong>Ilha Lar Floripa</strong> &copy; 2026 — O portal gratuito de anúncios de aluguéis em Florianópolis e Região.<br>
         <span style="font-size: 11px; color: #64748b;">Portal oficial: ilhalarfloripa.com e ilhalarfloripa.com.br</span>
       </div>
-      <div style="display: flex; gap: 14px; align-items: center;">
+      <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
         <a href="anunciar.html" style="color: var(--primary-light); font-size: 13px; text-decoration: none; font-weight: 600;">+ Postar Anúncio</a>
+        <a href="privacidade.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">🔒 Privacidade (LGPD)</a>
+        <a href="termos.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">📄 Termos de Uso</a>
         <a href="admin.html" id="footer-admin-link" style="display: none; color: #94a3b8; font-size: 13px; text-decoration: none;">⚙️ Gerenciar</a>
       </div>
     </div>
   </footer>
+
+  <!-- Aviso Discreto de Privacidade / LGPD -->
+  <div id="lgpd-banner" style="display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 820px; background: #0f172a; color: #f8fafc; padding: 14px 18px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.28); z-index: 9999; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border: 1px solid rgba(255,255,255,0.12);">
+    <div style="flex: 1 1 320px; font-size: 12.5px; line-height: 1.5; color: #e2e8f0;">
+      🔒 <strong>Transparência e LGPD:</strong> Utilizamos apenas armazenamento técnico essencial (sem cookies de rastreamento publicitário). Confira nossa <a href="privacidade.html" style="color: #5eead4; font-weight: 700; text-decoration: underline;">Política de Privacidade</a> e os <a href="termos.html" style="color: #5eead4; font-weight: 700; text-decoration: underline;">Termos de Uso</a>.
+    </div>
+    <button type="button" onclick="aceitarAvisoLgpd()" class="btn btn-success btn-sm" style="white-space: nowrap;">Entendi</button>
+  </div>
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-client.js"></script>
