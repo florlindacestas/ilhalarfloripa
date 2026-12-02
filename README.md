@@ -71,6 +71,8 @@ npx serve .
 ### Publicar
 O deploy é feito pelo **GitHub Pages** a partir do branch principal do repositório `florlindacestas/ilhalarfloripa`.
 
+> **Cache:** ao alterar `style.css` ou qualquer arquivo em `assets/js/`, troque o parâmetro de versão (`?v=...`) nas tags `<link>` e `<script>` dos HTMLs. Isso garante que os visitantes recebam a versão nova sem precisar limpar o cache.
+
 ### Atualizar regras/índices do Firestore
 ```bash
 firebase deploy --only firestore:rules
