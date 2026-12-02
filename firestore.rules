@@ -212,16 +212,25 @@ service cloud.firestore {
 
     function isValidVisit(data) {
       let visitFields = [
-        'id', 'page', 'city', 'region', 'country', 'device', 'createdAt'
+        'id', 'page', 'city', 'region', 'country', 'device', 'createdAt',
+        'event', 'userUid', 'userName', 'userEmail',
+        'viewCity', 'viewNeighborhood', 'propertyId'
       ];
       return data.keys().hasOnly(visitFields) &&
              data.keys().hasAll(visitFields) &&
              data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
              data.page is string && data.page in ['index', 'anunciar', 'privacidade', 'termos'] &&
+             data.event is string && data.event in ['pagina', 'imovel', 'filtro', 'login'] &&
              data.city is string && data.city.size() <= 80 &&
              data.region is string && data.region.size() <= 80 &&
              data.country is string && data.country.size() <= 60 &&
              data.device is string && data.device in ['Celular', 'Computador'] &&
+             data.userUid is string && data.userUid.size() <= 128 &&
+             data.userName is string && data.userName.size() <= 120 &&
+             data.userEmail is string && data.userEmail.size() <= 150 &&
+             data.viewCity is string && data.viewCity.size() <= 80 &&
+             data.viewNeighborhood is string && data.viewNeighborhood.size() <= 80 &&
+             data.propertyId is string && data.propertyId.size() <= 128 &&
              data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50;
     }
 
@@ -285,12 +294,24 @@ service cloud.firestore {
                        (isAdmin() || request.auth.uid == resource.data.ownerUid);
     }
 
-    // 4. Anonymous aggregated visit analytics (LGPD-compliant: no IP or PII allowed)
+    // 4. Portal access analytics (raw IP is never stored; identity only when logged in)
+    //    Admin reads; any visitor can create a validated record; only admin deletes.
     match /visits/{visitId} {
       allow read: if isAdmin();
       allow create: if isValidVisit(request.resource.data);
       allow update: if false;
       allow delete: if isAdmin();
+    }
+
+    // 4.1 Access settings: home IPs ignored from analytics.
+    //     Public read so each visitor can compare its own IP hash;
+    //     only admins write, and only the hash list is accepted.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() &&
+                      request.resource.data.keys().hasOnly(['ignoredIpHashes', 'updatedAt']) &&
+                      request.resource.data.ignoredIpHashes is list &&
+                      request.resource.data.ignoredIpHashes.size() <= 100;
     }
 
     // 5. Default deny for all other paths and subcollections

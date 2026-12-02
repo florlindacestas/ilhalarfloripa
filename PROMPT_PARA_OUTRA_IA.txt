@@ -11,7 +11,7 @@ PREMISSAS INVIOLÁVEIS:
 5. Painel admin.html oculto da vitrine e protegido por Firebase Auth + Firestore Security Rules (Google verificado, usuário interno admin ou documento na coleção admins).
 6. Fotos comprimidas no navegador via Canvas HTML5 (maxWidth 900, quality 0.65), no máximo 8 por anúncio, respeitando o limite de 1 MB por documento do Firestore.
 7. Conformidade LGPD: consentimento explícito, Política de Privacidade (privacidade.html), Termos de Uso (termos.html), download dos dados e exclusão de conta.
-8. Estatísticas anônimas de acesso (cidade/região/dispositivo/página) na coleção visits, sem armazenar IP.
+8. Estatísticas de acesso (cidade/região/dispositivo/página/imóvel/bairro) na coleção visits, sem armazenar IP. Usuário logado é identificado pelo nome/e-mail (visível só no Admin); acessos de administrador logado não contam e o próprio IP da casa pode ser ignorado (hash SHA-256 na coleção settings). Ações no controle de acessos NUNCA excluem usuários, cadastros ou anúncios.
 9. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
 
 ARQUITETURA ATUAL DOS ARQUIVOS:
@@ -19,7 +19,7 @@ ARQUITETURA ATUAL DOS ARQUIVOS:
 - anunciar.html + assets/js/anunciar.js: cadastro/login (e-mail ou Google), formulário de postagem gratuita, compressão de fotos, seleção de capa, vídeo, edição (?edit=ID) e "Meus Anúncios".
 - admin.html + assets/js/admin.js: painel privado com métricas, anúncios (editar/pausar/excluir), usuários, acessos e exportação/importação de backup JSON.
 - privacidade.html / termos.html: documentos legais (LGPD).
-- assets/js/db.js: camada de dados window.db (coleções properties, users, visits, admins; seed inicial; backup).
+- assets/js/db.js: camada de dados window.db (coleções properties, users, visits, settings, admins; seed inicial; backup).
 - assets/js/firebase-client.js: configuração Firebase, detecção de admin e validação de CPF.
 - firestore.rules / firestore.indexes.json / firebase.json / .firebaserc: configuração e segurança.
 - assets/css/style.css: estilização responsiva mobile-first.

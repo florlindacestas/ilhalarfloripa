@@ -192,13 +192,35 @@
         </div>
       </div>
 
-      <!-- Contador de Acessos e Locais dos Visitantes (LGPD: Sem IP) -->
+      <!-- Contador de Acessos e Locais dos Visitantes (LGPD: sem armazenar IP) -->
       <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 28px;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <span>📊 Acessos ao Portal e Localização dos Visitantes <small style="font-weight: 500; color: var(--gray-600); font-size: 12px;">(cidade/estado aproximados, sem IP — LGPD)</small></span>
+          <span>📊 Acessos ao Portal e Localização dos Visitantes <small style="font-weight: 500; color: var(--gray-600); font-size: 12px;">(IP não é armazenado; admin logado não conta)</small></span>
           <div style="display: flex; gap: 8px;">
             <button type="button" class="btn btn-outline btn-sm" onclick="carregarAcessos()">🔄 Atualizar</button>
             <button type="button" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="limparAcessos()">🗑️ Zerar Acessos</button>
+          </div>
+        </div>
+
+        <!-- Exclusão dos próprios acessos: por login de admin e por IP (hash) -->
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); background: #f8fafc; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+          <div style="min-width: 260px; flex: 1;">
+            <div style="font-weight: 800; font-size: 13px; color: var(--dark);">🛡️ Meus acessos não entram na contagem</div>
+            <div style="font-size: 12.5px; color: var(--gray-600); margin-top: 5px;">
+              IP deste dispositivo: <code id="admin-current-ip" style="font-weight: 700; color: var(--dark);">carregando…</code>
+              <span id="admin-ip-status" style="margin-left: 6px; font-weight: 700; color: var(--secondary);"></span>
+            </div>
+            <div id="admin-ignored-ips" style="font-size: 12px; color: var(--gray-600); margin-top: 8px;">Nenhum IP ignorado.</div>
+            <div style="font-size: 11.5px; color: var(--gray-600); margin-top: 6px; line-height: 1.5;">
+              Nenhum usuário é excluído aqui: apenas os acessos são filtrados. Registros antigos feitos sem login não podem ser identificados; para limpar todo o histórico use <strong>Zerar Acessos</strong>.
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; min-width: 270px;">
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="ignored-ip-input" class="form-control" placeholder="Ex.: 191.123.45.67" style="padding: 8px 10px; font-size: 13px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="adicionarIpIgnorado()" title="Adicionar um IP à lista de ignorados">Ignorar</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="ignorarMeuIpAtual()">🚫 Ignorar meu IP atual</button>
           </div>
         </div>
 
@@ -219,20 +241,37 @@
           </div>
 
           <div style="padding: 16px 20px;">
-            <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--gray-600); margin-bottom: 10px;">🕒 Últimos Acessos Registrados</h4>
+            <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--gray-600); margin-bottom: 10px;">🏠 Bairros / Cidades acessados</h4>
             <div style="overflow-x: auto; max-height: 260px;">
-              <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
+              <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
                 <thead>
                   <tr style="border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
-                    <th style="padding: 8px 6px;">Data / Hora</th>
-                    <th style="padding: 8px 6px;">Local</th>
-                    <th style="padding: 8px 6px;">Página</th>
-                    <th style="padding: 8px 6px;">Dispositivo</th>
+                    <th style="padding: 8px 6px;">Bairro, Cidade</th>
+                    <th style="padding: 8px 6px; text-align: right;">Acessos</th>
                   </tr>
                 </thead>
-                <tbody id="tabela-ultimos-acessos"></tbody>
+                <tbody id="tabela-bairros-acessos"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <div style="padding: 16px 20px;">
+          <h4 style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--gray-600); margin-bottom: 10px;">🕒 Últimos Acessos Registrados</h4>
+          <div style="overflow-x: auto; max-height: 340px;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                  <th style="padding: 8px 6px;">Data / Hora</th>
+                  <th style="padding: 8px 6px;">Usuário cadastrado</th>
+                  <th style="padding: 8px 6px;">Bairro / Cidade acessado</th>
+                  <th style="padding: 8px 6px;">Origem (IP aproximado)</th>
+                  <th style="padding: 8px 6px;">Evento / Página</th>
+                  <th style="padding: 8px 6px;">Dispositivo</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-ultimos-acessos"></tbody>
+            </table>
           </div>
         </div>
       </div>

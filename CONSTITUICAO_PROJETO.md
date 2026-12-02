@@ -31,6 +31,7 @@ O **Ilha Lar Floripa** é um portal web focado na divulgação e conexão direta
 6. **Identidade Visual e Logo:** O portal utiliza a identidade oficial da marca IlhaLar (verde ilha `#1a6b62`, laranja sol `#eb693c`, grafite `#0f172a`), com logomarca em `assets/images/logo-horizontal.png`, `assets/images/logo.png` e ícone `assets/images/logo-icon.png`.
 7. **Painel Administrativo Restrito:** `admin.html` é oculto da vitrine pública e acessível apenas ao Administrador autenticado (Google verificado, usuário interno `admin` ou documento na coleção `admins`), com regras de segurança no Firestore.
 8. **Conformidade com a LGPD:** Cadastro condicionado ao consentimento explícito da Política de Privacidade e dos Termos de Uso. O titular pode baixar seus dados em JSON e excluir permanentemente conta, CPF, e-mail e anúncios pela própria página `anunciar.html` (Art. 18 da LGPD).
+9. **Acessos apenas como estatística:** o painel administrativo existe para **visualizar** os acessos ao site. Nunca se exclui usuário, cadastro ou anúncio a partir do controle de acessos. É permitido ocultar os acessos do próprio administrador e ignorar IPs (por hash) para que a contagem reflita apenas visitantes reais.
 
 ---
 
@@ -153,23 +154,42 @@ C:\Users\Admin\ilhalar\
 }
 ```
 
-### 5.3 Coleção `visits` (estatísticas anônimas de acesso)
+### 5.3 Coleção `visits` (acessos ao portal)
 
 ```javascript
 {
   id: "vis_1733...",
   page: "index",                   // "index" | "anunciar" | "privacidade" | "termos"
-  city: "Florianópolis",
+  event: "pagina",                 // "pagina" | "imovel" | "filtro" | "login"
+  city: "Florianópolis",           // origem aproximada do IP (nunca o IP em si)
   region: "Santa Catarina",
   country: "Brasil",
   device: "Celular",               // "Celular" | "Computador"
+  userUid: "",                     // preenchido somente se o visitante estiver logado
+  userName: "",                    // nome do usuário cadastrado (visível só no Admin)
+  userEmail: "",                   // e-mail do usuário cadastrado (visível só no Admin)
+  viewCity: "Florianópolis",       // cidade do imóvel/filtro acessado
+  viewNeighborhood: "Ingleses",    // bairro do imóvel/filtro acessado
+  propertyId: "",                  // ID do imóvel aberto (evento "imovel")
   createdAt: "2026-12-01T12:00:00.000Z"
 }
 ```
 
-> **Privacidade:** o endereço IP **não é armazenado**. A localização aproximada é obtida via `ipwho.is` (com fallback `ipapi.co`) e registrada no máximo uma vez por sessão do navegador (`sessionStorage`).
+> **Privacidade:** o endereço IP **nunca é armazenado**. A localização aproximada é obtida via `ipwho.is` (com fallback `ipapi.co`). Quando o visitante está autenticado, o acesso pode ser associado ao nome/e-mail da conta (visível apenas ao Administrador). Acessos de administrador logado **não são registrados**. Para excluir os acessos da própria casa, o Admin cadastra o IP na coleção `settings` — guarda-se apenas o hash SHA-256, nunca o IP.
 
-### 5.4 Coleção `admins`
+### 5.4 Coleção `settings` (configuração de acessos)
+
+```javascript
+// Documento: settings/analytics
+{
+  ignoredIpHashes: ["sha256:9f86d081884c7d65..."], // máx. 100; leitura pública, escrita só Admin
+  updatedAt: "2026-12-01T12:00:00.000Z"
+}
+```
+
+> **Importante:** a exclusão de IPs/registros afeta **apenas as estatísticas de acesso**. Nenhum usuário, cadastro ou anúncio é excluído por essa função.
+
+### 5.5 Coleção `admins`
 
 ```javascript
 { /* documento cujo ID é o UID do administrador — a mera existência concede acesso */ }
@@ -193,7 +213,8 @@ C:\Users\Admin\ilhalar\
   * `update`: dono ou admin, com campos imutáveis preservados (`id`, `ownerUid`, `createdAt`) e schema revalidado.
   * `delete`: dono ou admin.
 * **`users`**: leitura apenas do próprio titular ou admin; `list` apenas admin; CPF validado matematicamente no servidor.
-* **`visits`**: criação pública validada (`isValidVisit`); leitura e exclusão apenas admin; sem `update`.
+* **`visits`**: criação pública validada (`isValidVisit`); leitura e exclusão apenas admin; sem `update`. Não armazena IP; identifica o usuário apenas quando autenticado. Acessos de administrador logado nunca são gravados.
+* **`settings`**: leitura pública (necessária para cada visitante comparar o próprio hash de IP); escrita apenas admin, aceitando somente a lista `ignoredIpHashes` (máx. 100).
 * **`admins`**: leitura apenas do próprio UID; escrita proibida pelo cliente.
 * **Fallback:** qualquer outro caminho é negado (`allow read, write: if false`).
 
@@ -268,7 +289,7 @@ PREMISSAS INVIOLÁVEIS:
 5. Painel admin.html oculto da vitrine e protegido por Firebase Auth + Firestore Security Rules (Google verificado, usuário interno admin ou documento na coleção admins).
 6. Fotos comprimidas no navegador via Canvas HTML5 (maxWidth 900, quality 0.65), no máximo 8 por anúncio, respeitando o limite de 1 MB por documento do Firestore.
 7. Conformidade LGPD: consentimento explícito, Política de Privacidade (privacidade.html), Termos de Uso (termos.html), download dos dados e exclusão de conta.
-8. Estatísticas anônimas de acesso (cidade/região/dispositivo/página) na coleção visits, sem armazenar IP.
+8. Estatísticas de acesso (cidade/região/dispositivo/página/imóvel/bairro) na coleção visits, sem armazenar IP. Quando o visitante está logado, o nome/e-mail pode ser associado ao acesso (visível só no Admin). Acessos de administrador logado não contam e o Admin pode ignorar o próprio IP (hash SHA-256 na coleção settings).
 9. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
 
 ARQUITETURA DE ARQUIVOS:
@@ -276,7 +297,7 @@ ARQUITETURA DE ARQUIVOS:
 - anunciar.html + assets/js/anunciar.js: auth, cadastro do imóvel, compressão de fotos, capa, vídeo, edição e "Meus Anúncios".
 - admin.html + assets/js/admin.js: painel privado com métricas, anúncios, usuários, acessos e backup JSON.
 - privacidade.html / termos.html: documentos legais.
-- assets/js/db.js: camada de dados window.db (properties, users, visits, admins, seed, backup).
+- assets/js/db.js: camada de dados window.db (properties, users, visits, settings, admins, seed, backup).
 - assets/js/firebase-client.js: configuração Firebase, detecção de admin e validação de CPF.
 - firestore.rules / firestore.indexes.json / firebase.json / .firebaserc: configuração e segurança.
 - assets/css/style.css: estilização responsiva mobile-first.

@@ -47,7 +47,8 @@ O projeto roda como site **estático** (HTML5 + CSS3 + JavaScript Vanilla) e per
 ### Estrutura de coleções
 * `properties` — anúncios públicos (status `ativo`/`pausado`).
 * `users` — perfil privado com CPF, provedor de login e consentimento LGPD.
-* `visits` — estatísticas anônimas (cidade/região/dispositivo/página, **sem IP**).
+* `visits` — acessos ao site (origem aproximada, página, imóvel/bairro consultado, usuário logado). **Sem IP.**
+* `settings` — IPs ignorados nas estatísticas, guardados apenas como hash SHA-256.
 * `admins` — UIDs com permissão administrativa.
 
 ---
@@ -75,6 +76,15 @@ O deploy é feito pelo **GitHub Pages** a partir do branch principal do reposit�
 firebase deploy --only firestore:rules
 firebase deploy --only firestore:indexes
 ```
+
+---
+
+## 📊 Controle de Acessos (somente visualização)
+No painel, o card **Acessos ao Portal** mostra a origem aproximada (cidade/estado), os bairros/cidades mais consultados e os últimos acessos — incluindo o **usuário cadastrado** que acessou, quando houver login.
+
+* Acessos feitos por **administrador logado** não entram na contagem.
+* **Ignorar meu IP atual** cadastra o IP da sua casa (guardado apenas como hash SHA-256, nunca o IP) para que os acessos desse dispositivo não sejam contabilizados.
+* **Zerar Acessos** apaga somente o histórico de acessos — **nunca** usuários, cadastros ou anúncios.
 
 ---
 

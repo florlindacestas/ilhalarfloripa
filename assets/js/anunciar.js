@@ -215,6 +215,11 @@ async function atualizarEstadoAutenticacao(user) {
   const footAdm = document.getElementById('footer-admin-link');
   const isAdmin = user ? await fb.isAdminUser(user) : false;
   currentIsAdmin = isAdmin;
+
+  // Registra o login do usuário nas estatísticas (admin nunca é contabilizado).
+  if (user && !isAdmin && window.db && window.db.recordVisit) {
+    window.db.recordVisit('anunciar', { event: 'login', user });
+  }
   if (navAdm) navAdm.style.display = isAdmin ? 'inline-flex' : 'none';
   if (footAdm) footAdm.style.display = isAdmin ? 'inline' : 'none';
 

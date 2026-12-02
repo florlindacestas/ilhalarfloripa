@@ -108,6 +108,7 @@ async function atualizarGateAdmin(user) {
   await carregarTabela();
   await carregarUsuarios();
   await carregarAcessos();
+  carregarIpAdmin();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -240,54 +241,221 @@ async function carregarUsuarios() {
   }
 }
 
+let adminCurrentIp = '';
+let adminIgnoredHashes = [];
+
+function escaparHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function descreverEventoAcesso(v) {
+  if (v.event === 'imovel') return '🏠 Imóvel';
+  if (v.event === 'filtro') return '🔎 Filtro';
+  if (v.event === 'login') return '🔑 Login';
+  return '📄 Página: ' + (v.page || 'index');
+}
+
+function mascararHashAcesso(hash) {
+  const h = String(hash || '');
+  return h.startsWith('sha256:') ? h.slice(0, 15) + '…' + h.slice(-4) : h;
+}
+
+async function carregarIpAdmin() {
+  const ipEl = document.getElementById('admin-current-ip');
+  const statusEl = document.getElementById('admin-ip-status');
+  if (!ipEl) return;
+
+  try {
+    adminIgnoredHashes = (await window.db.getAnalyticsSettings()).ignoredIpHashes;
+    if (!adminCurrentIp) adminCurrentIp = await window.db.getCurrentIp();
+
+    if (!adminCurrentIp) {
+      ipEl.textContent = 'não identificado';
+      if (statusEl) statusEl.textContent = '';
+      renderIgnoredIps();
+      return;
+    }
+
+    ipEl.textContent = adminCurrentIp;
+    const ignorado = adminIgnoredHashes.includes(window.db.hashIp(adminCurrentIp));
+    if (statusEl) {
+      statusEl.textContent = ignorado ? '✓ ignorado' : 'contando';
+      statusEl.style.color = ignorado ? 'var(--secondary)' : 'var(--gray-600)';
+    }
+    renderIgnoredIps();
+  } catch (err) {
+    ipEl.textContent = 'não identificado';
+    renderIgnoredIps();
+  }
+}
+
+function renderIgnoredIps() {
+  const el = document.getElementById('admin-ignored-ips');
+  if (!el) return;
+  if (!adminIgnoredHashes.length) {
+    el.textContent = 'Nenhum IP ignorado.';
+    return;
+  }
+  const currentHash = adminCurrentIp ? window.db.hashIp(adminCurrentIp) : '';
+  el.innerHTML = 'IPs ignorados: ' + adminIgnoredHashes.map((h) => {
+    const marcador = h === currentHash ? ' (este)' : '';
+    return `<span style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:2px 8px;margin:2px 4px 2px 0;font-family:monospace;font-size:11px;">${mascararHashAcesso(h)}${marcador}<button type="button" onclick="removerIpIgnorado('${h}')" title="Remover IP da lista" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700;font-size:14px;line-height:1;">×</button></span>`;
+  }).join('');
+}
+
+async function adicionarIpIgnorado() {
+  const input = document.getElementById('ignored-ip-input');
+  const raw = input ? input.value.trim() : '';
+  if (!raw) {
+    alert('Digite o IP que deseja ignorar (ex.: 191.123.45.67).');
+    return;
+  }
+  try {
+    await window.db.addIgnoredIp(raw);
+    if (input) input.value = '';
+    adminIgnoredHashes = (await window.db.getAnalyticsSettings()).ignoredIpHashes;
+    await carregarIpAdmin();
+    await carregarAcessos();
+    alert('✅ IP ignorado. Novos acessos desse IP não serão contabilizados.');
+  } catch (err) {
+    alert('❌ Não foi possível salvar o IP: ' + (err && err.message ? err.message : 'erro desconhecido'));
+  }
+}
+
+async function ignorarMeuIpAtual() {
+  try {
+    if (!adminCurrentIp) adminCurrentIp = await window.db.getCurrentIp();
+    if (!adminCurrentIp) {
+      alert('Não foi possível identificar o IP deste dispositivo. Digite o IP manualmente no campo ao lado.');
+      return;
+    }
+    await window.db.addIgnoredIp(adminCurrentIp);
+    adminIgnoredHashes = (await window.db.getAnalyticsSettings()).ignoredIpHashes;
+    await carregarIpAdmin();
+    await carregarAcessos();
+    alert('✅ Seu IP (' + adminCurrentIp + ') foi ignorado. Novos acessos deste dispositivo não serão contabilizados.');
+  } catch (err) {
+    alert('❌ Não foi possível ignorar o IP: ' + (err && err.message ? err.message : 'erro desconhecido'));
+  }
+}
+
+async function removerIpIgnorado(hash) {
+  if (!confirm('Remover este IP da lista de ignorados? Os acessos desse IP voltarão a ser contabilizados.')) return;
+  try {
+    await window.db.removeIgnoredIp(hash);
+    adminIgnoredHashes = (await window.db.getAnalyticsSettings()).ignoredIpHashes;
+    await carregarIpAdmin();
+  } catch (err) {
+    alert('❌ Não foi possível remover o IP: ' + (err && err.message ? err.message : 'erro desconhecido'));
+  }
+}
+
 async function carregarAcessos() {
   const totalEl = document.getElementById('stat-acessos');
   const hojeEl = document.getElementById('stat-acessos-hoje');
   const locaisBody = document.getElementById('tabela-locais-acessos');
+  const bairrosBody = document.getElementById('tabela-bairros-acessos');
   const ultimosBody = document.getElementById('tabela-ultimos-acessos');
   if (!locaisBody || !ultimosBody) return;
 
   try {
-    const visits = await window.db.getVisits();
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const todayCount = visits.filter((v) => (v.createdAt || '').startsWith(todayStr)).length;
+    const fb = await window.db.isReady;
+    const currentUser = fb && fb.auth ? fb.auth.currentUser : null;
+    const adminUid = currentUser ? currentUser.uid : '';
+    const adminEmail = currentUser && currentUser.email ? currentUser.email.toLowerCase() : '';
 
-    if (totalEl) totalEl.innerText = visits.length;
+    // Nunca exibe os acessos do próprio administrador (sem excluir nenhum usuário).
+    const visits = (await window.db.getVisits()).filter((v) => {
+      if (adminUid && v.userUid === adminUid) return false;
+      if (adminEmail && String(v.userEmail || '').toLowerCase() === adminEmail) return false;
+      return true;
+    });
+
+    // Totais consideram apenas visitas a páginas (imóvel/filtro/login não inflam).
+    const pageViews = visits.filter((v) => !v.event || v.event === 'pagina');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayCount = pageViews.filter((v) => (v.createdAt || '').startsWith(todayStr)).length;
+
+    if (totalEl) totalEl.innerText = pageViews.length;
     if (hojeEl) hojeEl.innerText = `${todayCount} hoje`;
 
     if (visits.length === 0) {
       locaisBody.innerHTML = '<tr><td colspan="2" style="padding: 14px 6px; color: var(--gray-600);">Nenhum acesso registrado ainda.</td></tr>';
-      ultimosBody.innerHTML = '<tr><td colspan="4" style="padding: 14px 6px; color: var(--gray-600);">Aguardando primeiros visitantes na vitrine.</td></tr>';
+      if (bairrosBody) bairrosBody.innerHTML = '<tr><td colspan="2" style="padding: 14px 6px; color: var(--gray-600);">Nenhum imóvel/filtro acessado ainda.</td></tr>';
+      ultimosBody.innerHTML = '<tr><td colspan="6" style="padding: 14px 6px; color: var(--gray-600);">Aguardando primeiros visitantes na vitrine.</td></tr>';
       return;
     }
 
+    // Ranking de origem (cidade/estado aproximados do IP).
     const byPlace = {};
-    visits.forEach((v) => {
+    pageViews.forEach((v) => {
       const label = `${v.city || 'Não identificada'}, ${v.region || '-'} (${v.country || 'BR'})`;
       byPlace[label] = (byPlace[label] || 0) + 1;
     });
 
     const ranked = Object.entries(byPlace).sort((a, b) => b[1] - a[1]);
-    locaisBody.innerHTML = ranked.map(([place, count]) => {
-      const pct = Math.round((count / visits.length) * 100);
-      return `
-        <tr style="border-bottom: 1px solid var(--gray-100);">
-          <td style="padding: 8px 6px; font-weight: 600; color: var(--dark);">${place}</td>
-          <td style="padding: 8px 6px; text-align: right; font-weight: 700; color: var(--primary);">${count} <span style="font-weight: 400; color: var(--gray-600); font-size: 11px;">(${pct}%)</span></td>
-        </tr>
-      `;
-    }).join('');
+    locaisBody.innerHTML = ranked.length
+      ? ranked.map(([place, count]) => {
+        const pct = Math.round((count / pageViews.length) * 100);
+        return `
+          <tr style="border-bottom: 1px solid var(--gray-100);">
+            <td style="padding: 8px 6px; font-weight: 600; color: var(--dark);">${escaparHtml(place)}</td>
+            <td style="padding: 8px 6px; text-align: right; font-weight: 700; color: var(--primary);">${count} <span style="font-weight: 400; color: var(--gray-600); font-size: 11px;">(${pct}%)</span></td>
+          </tr>
+        `;
+      }).join('')
+      : '<tr><td colspan="2" style="padding: 14px 6px; color: var(--gray-600);">Nenhum acesso registrado ainda.</td></tr>';
 
-    ultimosBody.innerHTML = visits.slice(0, 30).map((v) => {
-      const dt = v.createdAt ? new Date(v.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
-      const loc = `${v.city || '-'}${v.region && v.region !== '-' ? '/' + v.region : ''}`;
+    // Ranking de bairros/cidades consultados (imóvel aberto ou filtro aplicado).
+    const byNeighborhood = {};
+    visits.forEach((v) => {
+      const bairro = String(v.viewNeighborhood || '').trim();
+      const cidade = String(v.viewCity || '').trim();
+      if (!bairro && !cidade) return;
+      const label = `${bairro || '—'}, ${cidade || '—'}`;
+      byNeighborhood[label] = (byNeighborhood[label] || 0) + 1;
+    });
+
+    if (bairrosBody) {
+      const rankedBairros = Object.entries(byNeighborhood).sort((a, b) => b[1] - a[1]);
+      bairrosBody.innerHTML = rankedBairros.length
+        ? rankedBairros.map(([label, count]) => `
+            <tr style="border-bottom: 1px solid var(--gray-100);">
+              <td style="padding: 8px 6px; font-weight: 600; color: var(--dark);">${escaparHtml(label)}</td>
+              <td style="padding: 8px 6px; text-align: right; font-weight: 700; color: var(--primary);">${count}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="2" style="padding: 14px 6px; color: var(--gray-600);">Nenhum imóvel/filtro acessado ainda.</td></tr>';
+    }
+
+    ultimosBody.innerHTML = visits.slice(0, 50).map((v) => {
+      const dt = v.createdAt
+        ? new Date(v.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '-';
+      const nome = String(v.userName || '').trim();
+      const email = String(v.userEmail || '').trim();
+      const usuario = nome
+        ? `<span style="font-weight: 600;">${escaparHtml(nome)}</span>${email ? `<div style="font-size: 10.5px; color: var(--gray-600);">${escaparHtml(email)}</div>` : ''}`
+        : (email ? escaparHtml(email) : '<span style="color: var(--gray-600);">Visitante anônimo</span>');
+      const lugar = (v.viewNeighborhood || v.viewCity)
+        ? escaparHtml(`${v.viewNeighborhood || '—'}, ${v.viewCity || '—'}`)
+        : '<span style="color: var(--gray-600);">—</span>';
+      const origem = escaparHtml(`${v.city || '-'}${v.region && v.region !== '-' ? ' / ' + v.region : ''}`);
       const devIcon = v.device === 'Celular' ? '📱 Celular' : '💻 Computador';
+
       return `
         <tr style="border-bottom: 1px solid var(--gray-100);">
           <td style="padding: 8px 6px; color: var(--gray-600); white-space: nowrap;">${dt}</td>
-          <td style="padding: 8px 6px; font-weight: 600;">${loc}</td>
-          <td style="padding: 8px 6px;">${v.page || 'index'}</td>
-          <td style="padding: 8px 6px;">${devIcon}</td>
+          <td style="padding: 8px 6px;">${usuario}</td>
+          <td style="padding: 8px 6px; font-weight: 600;">${lugar}</td>
+          <td style="padding: 8px 6px; color: var(--gray-600);">${origem}</td>
+          <td style="padding: 8px 6px;">${descreverEventoAcesso(v)}</td>
+          <td style="padding: 8px 6px; white-space: nowrap;">${devIcon}</td>
         </tr>
       `;
     }).join('');
@@ -297,7 +465,7 @@ async function carregarAcessos() {
 }
 
 async function limparAcessos() {
-  if (!confirm('Deseja zerar todo o histórico de acessos e localizações?')) return;
+  if (!confirm('Zerar todo o histórico de acessos e localizações?\n\nNenhum usuário, cadastro ou anúncio será excluído — apenas os registros de acesso ao site.')) return;
   await window.db.clearVisits();
   await carregarAcessos();
 }
@@ -350,7 +518,7 @@ PREMISSAS INVIOLÁVEIS:
 5. Painel admin.html oculto da vitrine pública e protegido via Firebase Auth + Firestore Security Rules (Google verificado, usuário interno admin ou documento na coleção admins).
 6. Fotos comprimidas no navegador via Canvas HTML5 (maxWidth 900, quality 0.65), no máximo 8 por anúncio, respeitando o limite de 1 MB por documento do Firestore.
 7. Conformidade LGPD: consentimento explícito, Política de Privacidade (privacidade.html), Termos de Uso (termos.html), download dos dados e exclusão de conta.
-8. Estatísticas anônimas de acesso (cidade/região/dispositivo/página) na coleção visits, sem armazenar IP.
+8. Estatísticas de acesso (cidade/região/dispositivo/página/imóvel/bairro) na coleção visits, sem armazenar IP. Usuário logado é identificado pelo nome/e-mail (visível só no Admin); acessos de administrador logado não contam e o próprio IP da casa pode ser ignorado (hash SHA-256 na coleção settings). Ações no controle de acessos NUNCA excluem usuários, cadastros ou anúncios.
 9. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
 
 ARQUITETURA ATUAL DOS ARQUIVOS:
@@ -358,7 +526,7 @@ ARQUITETURA ATUAL DOS ARQUIVOS:
 - anunciar.html + assets/js/anunciar.js: cadastro/login, postagem gratuita, compressão de fotos, capa, vídeo, edição (?edit=ID) e "Meus Anúncios".
 - admin.html + assets/js/admin.js: painel privado com métricas, anúncios, usuários, acessos e backup JSON.
 - privacidade.html / termos.html: documentos legais.
-- assets/js/db.js: camada de dados window.db (properties, users, visits, admins, seed, backup).
+- assets/js/db.js: camada de dados window.db (properties, users, visits, settings, admins, seed, backup).
 - assets/js/firebase-client.js: configuração Firebase, detecção de admin e validação de CPF.
 - firestore.rules / firestore.indexes.json / firebase.json / .firebaserc: configuração e segurança.
 - assets/css/style.css: estilização responsiva mobile-first.

@@ -4,6 +4,36 @@
 
 let allProperties = [];
 
+// Mapa bairro -> cidade usado apenas nas estatísticas de acesso.
+const BAIRRO_CIDADE = {
+  'Ingleses': 'Florianópolis', 'Canasvieiras': 'Florianópolis', 'Rio Vermelho': 'Florianópolis',
+  'Jurerê Tradicional': 'Florianópolis', 'Jurerê Internacional': 'Florianópolis', 'Vargem do Bom Jesus': 'Florianópolis',
+  'Ponta das Canas': 'Florianópolis', 'Cachoeira do Bom Jesus': 'Florianópolis',
+  'Carianos': 'Florianópolis', 'Campeche': 'Florianópolis', 'Rio Tavares': 'Florianópolis',
+  'Armação': 'Florianópolis', 'Morro das Pedras': 'Florianópolis', 'Tapera': 'Florianópolis',
+  'Ribeirão da Ilha': 'Florianópolis', 'Pântano do Sul': 'Florianópolis',
+  'Lagoa da Conceição': 'Florianópolis', 'Barra da Lagoa': 'Florianópolis', 'Joaquina': 'Florianópolis',
+  'Centro': 'Florianópolis', 'Trindade': 'Florianópolis', 'Itacorubi': 'Florianópolis',
+  'Córrego Grande': 'Florianópolis', 'Santa Mônica': 'Florianópolis', 'Pantanal': 'Florianópolis',
+  'Agronômica': 'Florianópolis', 'Saco dos Limões': 'Florianópolis',
+  'Coqueiros': 'Florianópolis', 'Estreito': 'Florianópolis', 'Capoeiras': 'Florianópolis',
+  'Kobrasol (São José)': 'São José', 'Campinas (São José)': 'São José', 'Barreiros (São José)': 'São José',
+  'Pedra Branca (Palhoça)': 'Palhoça', 'Centro (Palhoça)': 'Palhoça', 'Biguaçu': 'Biguaçu'
+};
+
+// Registra qual bairro/cidade foi filtrado (visível apenas no painel Admin).
+function registrarFiltroAcesso(bairro, tipo, busca) {
+  if (!window.db || !window.db.recordVisit) return;
+  const selecionado = bairro && bairro !== 'todos' ? bairro : '';
+  window.db.recordVisit('index', {
+    event: 'filtro',
+    viewNeighborhood: selecionado,
+    viewCity: selecionado ? (BAIRRO_CIDADE[selecionado] || '') : '',
+    rentalType: tipo,
+    search: busca
+  });
+}
+
 // Inicialização da página
 document.addEventListener('DOMContentLoaded', async () => {
   try {
@@ -11,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await window.db.seedIfEmpty();
     await carregarImoveis();
 
-    // Registra visita anônima (cidade/estado aproximados, sem IP — conforme LGPD)
+    // Registra o acesso (IP não é armazenado; admin logado não é contabilizado)
     window.db.recordVisit('index');
 
     // Aviso discreto de privacidade LGPD
@@ -154,6 +184,8 @@ function aplicarFiltros() {
     neighborhood: bairro,
     bedrooms: quartos
   });
+
+  registrarFiltroAcesso(bairro, tipo, busca);
 }
 
 // Limpa filtros
@@ -169,6 +201,14 @@ function limparFiltros() {
 async function abrirModal(id) {
   const prop = await window.db.getPropertyById(id);
   if (!prop) return;
+
+  // Registra qual imóvel/bairro/cidade foi visualizado (somente Admin vê).
+  window.db.recordVisit('index', {
+    event: 'imovel',
+    propertyId: prop.id,
+    viewCity: prop.city,
+    viewNeighborhood: prop.neighborhood
+  });
 
   const modal = document.getElementById('modal-detalhes');
   const modalTitulo = document.getElementById('modal-titulo');
