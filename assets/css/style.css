@@ -758,15 +758,21 @@ header {
 .social-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  border-radius: 20px;
-  font-size: 12.5px;
-  font-weight: 700;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
   color: white;
   text-decoration: none;
+  flex-shrink: 0;
   transition: transform 0.15s, opacity 0.2s;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.social-btn-sm {
+  width: 34px;
+  height: 34px;
 }
 
 .social-btn:hover {
