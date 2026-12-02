@@ -5,53 +5,91 @@
 ---
 
 ## 🌴 Sobre o Projeto
-O **Ilha Lar Floripa** foi criado para conectar diretamente proprietários e locatários de Florianópolis e região (Ingleses, Carianos, Campeche, Canasvieiras, Lagoa, Centro, São José, Palhoça, etc.), tanto para **Aluguel Anual** quanto para **Temporada**.
+O **Ilha Lar Floripa** conecta diretamente proprietários, corretores e locatários de Florianópolis e região (Ingleses, Carianos, Campeche, Canasvieiras, Lagoa, Centro, São José, Palhoça, etc.), tanto para **Aluguel Anual** quanto para **Temporada**.
+
+* Anúncio **100% gratuito** e contato direto via **WhatsApp**.
+* Cadastro rápido (Nome, CPF privado e E-mail **ou** Login com Google).
+* Conformidade com a **LGPD**: consentimento, política de privacidade, termos, download e exclusão de dados.
 
 ---
 
-## 🚀 Estrutura Atual (Armazenamento na Máquina)
+## 🚀 Arquitetura Atual (Firebase + GitHub Pages)
 
-O projeto está totalmente configurado para rodar e armazenar os dados **direto nesta máquina**, sem depender de servidores pagos de início:
+O projeto roda como site **estático** (HTML5 + CSS3 + JavaScript Vanilla) e persiste os dados na nuvem com **Firebase Auth + Cloud Firestore** (projeto `ilhalarfloripa`, região `southamerica-east1`), sem servidor próprio.
 
-1. **`index.html` (Vitrine Principal):**
-   - Catálogo de imóveis com fotos em alta qualidade.
-   - Filtros por Tipo de Locação (Anual / Temporada), Bairro de Floripa e Região, e quantidade de quartos.
-   - Busca textual instantânea.
-   - Botão direto para contato no **WhatsApp** com mensagem pré-formatada citando o imóvel.
-   - Modal com fotos ampliadas, regras, comodidades e detalhes completos.
+### Páginas
+| Arquivo | Função |
+|---|---|
+| `index.html` | Vitrine com busca, filtros por tipo/bairro/região/quartos, cards, modal com fotos e vídeo, WhatsApp e banner LGPD |
+| `anunciar.html` | Cadastro/login, publicação gratuita, edição (`?edit=ID`), **Meus Anúncios** e área LGPD do titular |
+| `admin.html` | Painel privado: métricas, anúncios (editar/pausar/excluir), usuários, acessos e backup JSON |
+| `privacidade.html` | Política de Privacidade (LGPD) |
+| `termos.html` | Termos de Uso |
 
-2. **`anunciar.html` (Postagem / Cadastro de Imóveis Gratuito):**
-   - Formulário completo para postagem de aluguel anual ou temporada.
-   - Upload de múltiplas fotos com compressão automática em Canvas (não sobrecarrega a memória nem o disco).
-   - Seleção de comodidades (ar-condicionado, sacada com churrasqueira, piscina, pet friendly, Wi-Fi, portão eletrônico, etc.).
-   - Gravação instantânea no banco de dados local.
+### Código
+| Arquivo | Função |
+|---|---|
+| `assets/js/firebase-client.js` | Inicialização do Firebase (Auth + Firestore), detecção de admin e validação/formatação de CPF |
+| `assets/js/db.js` | Camada `window.db`: CRUD de `properties`, perfis em `users`, visitas em `visits`, seed inicial e backup |
+| `assets/js/app.js` | Vitrine: filtros, renderização dos cards, modal e consentimento LGPD |
+| `assets/js/anunciar.js` | Autenticação, validações, compressão de fotos via Canvas, capa, vídeo, meus anúncios e LGPD |
+| `assets/js/admin.js` | Login administrativo, tabelas, status, métricas, acessos e import/export |
+| `assets/css/style.css` | Estilização responsiva mobile-first com a paleta oficial |
 
-3. **`admin.html` (Gerenciamento e Backup):**
-   - Painel para listar todos os imóveis armazenados.
-   - Pausar ou Ativar anúncios na vitrine (ideal para quando o imóvel for alugado).
-   - Excluir anúncios.
-   - **Backup e Restauração em 1-Clique:** Exporta todos os anúncios e fotos para um arquivo `.json` de backup e permite restaurar a qualquer momento.
+### Configuração e segurança
+| Arquivo | Função |
+|---|---|
+| `firebase.json` / `.firebaserc` | Configuração do Firebase CLI e projeto padrão (`ilhalarfloripa`) |
+| `firestore.rules` | Regras de segurança (CPF privado, admin restrito, validação de schema) |
+| `firestore.indexes.json` | Índices do Firestore |
+| `CNAME` / `.nojekyll` | Domínio `ilhalarfloripa.com` no GitHub Pages |
 
-4. **`assets/js/db.js` (Camada de Armazenamento Local):**
-   - Utiliza a tecnologia **IndexedDB** do navegador, suportando grande volume de dados e fotos sem o limite de 5MB do LocalStorage comum.
-   - Desenvolvido de forma modular: quando você registrar o domínio **`ilhalarfloripa.com`**, a camada pode ser conectada a uma API remota ou Firebase/Supabase trocando apenas a conexão.
-
----
-
-## 🖼️ Onde Colocar a sua Logo
-Você informou que já possui a logo da **Ilha Lar Floripa**. Para exibi-la no cabeçalho do site:
-1. Copie o seu arquivo de imagem para a pasta:  
-   👉 `C:\Users\Admin\ilhalar\assets\images\`
-2. Renomeie o arquivo para:  
-   👉 **`logo.png`**  
-   *(Se for `.jpg`, pode renomear para `logo.jpg` ou substituir a extensão).*
-
-*Caso a logo ainda não esteja na pasta, o site exibe automaticamente um ícone praiano estilizado com o nome do portal como alternativa visual.*
+### Estrutura de coleções
+* `properties` — anúncios públicos (status `ativo`/`pausado`).
+* `users` — perfil privado com CPF, provedor de login e consentimento LGPD.
+* `visits` — estatísticas anônimas (cidade/região/dispositivo/página, **sem IP**).
+* `admins` — UIDs com permissão administrativa.
 
 ---
 
-## 🌐 Como Acessar Agora na sua Máquina
-Basta dar um duplo clique em qualquer um dos arquivos HTML ou abrir no navegador:
-* Vitrine Principal: [`file:///C:/Users/Admin/ilhalar/index.html`](file:///C:/Users/Admin/ilhalar/index.html)
-* Postar Anúncio: [`file:///C:/Users/Admin/ilhalar/anunciar.html`](file:///C:/Users/Admin/ilhalar/anunciar.html)
-* Painel de Gerenciamento / Backup: [`file:///C:/Users/Admin/ilhalar/admin.html`](file:///C:/Users/Admin/ilhalar/admin.html)
+## 🔐 Acesso ao Painel Admin
+1. Abra `admin.html`.
+2. Entre com **Google** (`bittencourtab@gmail.com`), com o usuário interno **`admin`** (e-mail `admin@ilhalarfloripa.com`) ou com um UID cadastrado na coleção `admins`.
+3. No primeiro acesso, se a nuvem estiver vazia, use **"Publicar 2 Imóveis Iniciais na Nuvem"** para semear os anúncios D'Pietra e Casa Ingleses.
+
+---
+
+## 🛠️ Como Rodar e Publicar
+
+### Rodar localmente
+Basta abrir `index.html` no navegador — ou servir a pasta com um servidor estático:
+```bash
+npx serve .
+```
+
+### Publicar
+O deploy é feito pelo **GitHub Pages** a partir do branch principal do repositório `florlindacestas/ilhalarfloripa`.
+
+### Atualizar regras/índices do Firestore
+```bash
+firebase deploy --only firestore:rules
+firebase deploy --only firestore:indexes
+```
+
+---
+
+## 📦 Backup
+No painel administrativo (`admin.html`):
+* **Exportar backup:** baixa todos os anúncios em um arquivo `.json`.
+* **Importar backup:** restaura o arquivo, revalidando cada anúncio pelas regras do Firestore.
+
+---
+
+## 📱 Redes Sociais
+* Instagram: [@ilhalarfloripa](https://www.instagram.com/ilhalarfloripa/)
+* Facebook: [ilhalarfloripa](https://www.facebook.com/ilhalarfloripa/)
+
+---
+
+## 📄 Documentação Oficial
+A especificação completa, premissas invioláveis e roadmap estão em **[`CONSTITUICAO_PROJETO.md`](CONSTITUICAO_PROJETO.md)**.

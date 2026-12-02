@@ -337,18 +337,32 @@ async function importarBackup(event) {
 }
 
 // Copia a Constituição e Premissas do Projeto para colar em qualquer outra IA
-const CONSTITUICAO_PROMPT_TEXT = `Você é o desenvolvedor líder do projeto "Ilha Lar Floripa" (domínios registrados: ilhalarfloripa.com e ilhalarfloripa.com.br | diretório local: C:\\Users\\Admin\\ilhalar).
+const CONSTITUICAO_PROMPT_TEXT = `Você é o desenvolvedor líder do projeto "Ilha Lar Floripa" (domínios registrados: ilhalarfloripa.com e ilhalarfloripa.com.br | repositório github.com/florlindacestas/ilhalarfloripa | diretório local: C:\\Users\\Admin\\ilhalar).
 
 OBJETIVO DO PROJETO:
 Portal web gratuito de anúncios de aluguéis de imóveis para Florianópolis e Região Metropolitana (São José, Palhoça e Biguaçu), cobrindo Aluguel Anual e Aluguel Temporada.
 
 PREMISSAS INVIOLÁVEIS:
 1. Anúncio 100% gratuito e sem burocracia, focado em contato direto com o anunciante/proprietário via WhatsApp (wa.me/55...).
-2. Persistência em nuvem via Firebase Auth + Cloud Firestore (projeto ilhalarfloripa) através da camada modular assets/js/db.js e assets/js/firebase-client.js.
+2. Persistência em nuvem via Firebase Auth + Cloud Firestore (projeto ilhalarfloripa, região southamerica-east1), através da camada modular assets/js/db.js e assets/js/firebase-client.js (SDK modular v10 via CDN).
 3. Identidade visual oficial da marca (verde ilha #1a6b62, laranja sol #eb693c, grafite #0f172a) com logomarca oficial em assets/images/logo-horizontal.png, logo.png e favicon logo-icon.png.
-4. Cadastro obrigatório gratuito (Nome, CPF privado, E-mail ou Login Google) antes de publicar anúncio; CPF nunca exposto na vitrine pública.
-5. Painel admin.html oculto da vitrine pública e protegido via Firebase Auth + Firestore Security Rules.
-6. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
+4. Cadastro obrigatório gratuito (Nome, CPF privado, E-mail ou Login Google) antes de publicar anúncio; o CPF fica apenas na coleção privada users e nunca é exposto na vitrine pública.
+5. Painel admin.html oculto da vitrine pública e protegido via Firebase Auth + Firestore Security Rules (Google verificado, usuário interno admin ou documento na coleção admins).
+6. Fotos comprimidas no navegador via Canvas HTML5 (maxWidth 900, quality 0.65), no máximo 8 por anúncio, respeitando o limite de 1 MB por documento do Firestore.
+7. Conformidade LGPD: consentimento explícito, Política de Privacidade (privacidade.html), Termos de Uso (termos.html), download dos dados e exclusão de conta.
+8. Estatísticas anônimas de acesso (cidade/região/dispositivo/página) na coleção visits, sem armazenar IP.
+9. Escopo geográfico nativo: Norte, Sul, Leste, Centro e Continente de Florianópolis + São José, Palhoça e Biguaçu.
+
+ARQUITETURA ATUAL DOS ARQUIVOS:
+- index.html + assets/js/app.js: vitrine pública com busca, filtros, modal, banner LGPD.
+- anunciar.html + assets/js/anunciar.js: cadastro/login, postagem gratuita, compressão de fotos, capa, vídeo, edição (?edit=ID) e "Meus Anúncios".
+- admin.html + assets/js/admin.js: painel privado com métricas, anúncios, usuários, acessos e backup JSON.
+- privacidade.html / termos.html: documentos legais.
+- assets/js/db.js: camada de dados window.db (properties, users, visits, admins, seed, backup).
+- assets/js/firebase-client.js: configuração Firebase, detecção de admin e validação de CPF.
+- firestore.rules / firestore.indexes.json / firebase.json / .firebaserc: configuração e segurança.
+- assets/css/style.css: estilização responsiva mobile-first.
+- CONSTITUICAO_PROJETO.md: especificação completa e roadmap.
 
 Mantenha o código limpo, modular e respeite estritamente estas premissas em qualquer nova alteração ou recurso.`;
 
