@@ -29,7 +29,7 @@ rules_version = '2';
 //
 // Collection: properties/{propertyId}
 // Document ID: Auto-generated or custom property ID (public catalog; NEVER store CPF or PII)
-// Fields (26 required + 1 optional, strict schema via hasOnly + hasAll):
+// Fields (26 required + 2 optional, strict schema via hasOnly + hasAll):
 //   - id: string (required, immutable for non-admin, 1..128 chars)
 //   - ownerUid: string (required, immutable for non-admin, must equal auth.uid on create for non-admin, 1..128 chars)
 //   - title: string (required, 3..140 chars)
@@ -51,6 +51,7 @@ rules_version = '2';
 //   - description: string (required, 0..3000 chars)
 //   - photos: list<string> (required, max 8 items, each string 1..200000 chars)
 //   - videoUrl: string (optional, 0..500 chars, empty or http(s)://...)
+//   - acceptsPets: bool (optional)
 //   - advertiserName: string (required, 2..100 chars)
 //   - advertiserType: string (required, 'proprietario' | 'corretor' | 'imobiliaria')
 //   - advertiserPhone: string (required, 8..25 chars)
@@ -67,6 +68,17 @@ rules_version = '2';
 //   - region: string (required, 0..80 chars)
 //   - country: string (required, 0..60 chars)
 //   - device: string (required, 'Celular' | 'Computador')
+//   - createdAt: string (required, 1..50 chars)
+//
+// Collection: property_alerts/{alertId}
+// Document ID: Auto-generated or custom alert ID (contains visitor PII: name, whatsapp)
+// Fields (all required, strict schema via hasOnly + hasAll):
+//   - id: string (required, 1..128 chars)
+//   - name: string (required, 2..100 chars)
+//   - whatsapp: string (required, 8..25 chars)
+//   - neighborhood: string (required, 1..80 chars)
+//   - rentalType: string (required, 'todos' | 'anual' | 'temporada')
+//   - lgpdConsent: bool (required, must be true)
 //   - createdAt: string (required, 1..50 chars)
 // =============================================================================
 
@@ -178,7 +190,7 @@ service cloud.firestore {
         'amenities', 'description', 'photos', 'advertiserName',
         'advertiserType', 'advertiserPhone', 'status', 'createdAt', 'updatedAt'
       ];
-      let allowedFields = requiredFields.concat(['videoUrl']);
+      let allowedFields = requiredFields.concat(['videoUrl', 'acceptsPets']);
       return data.keys().hasOnly(allowedFields) &&
              data.keys().hasAll(requiredFields) &&
              data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
@@ -202,6 +214,7 @@ service cloud.firestore {
              data.description is string && data.description.size() <= 3000 &&
              isValidPhotos(data.photos) &&
              (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500 && (data.videoUrl == '' || data.videoUrl.matches('^https?://.*')))) &&
+             (!('acceptsPets' in data) || data.acceptsPets is bool) &&
              data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 100 &&
              data.advertiserType is string && data.advertiserType in ['proprietario', 'corretor', 'imobiliaria'] &&
              data.advertiserPhone is string && data.advertiserPhone.size() >= 8 && data.advertiserPhone.size() <= 25 &&
@@ -231,6 +244,22 @@ service cloud.firestore {
              data.viewCity is string && data.viewCity.size() <= 80 &&
              data.viewNeighborhood is string && data.viewNeighborhood.size() <= 80 &&
              data.propertyId is string && data.propertyId.size() <= 128 &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50;
+    }
+
+    function isValidPropertyAlert(data) {
+      let alertFields = [
+        'id', 'name', 'whatsapp', 'neighborhood',
+        'rentalType', 'lgpdConsent', 'createdAt'
+      ];
+      return data.keys().hasOnly(alertFields) &&
+             data.keys().hasAll(alertFields) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 25 &&
+             data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 80 &&
+             data.rentalType is string && data.rentalType in ['todos', 'anual', 'temporada'] &&
+             data.lgpdConsent is bool && data.lgpdConsent == true &&
              data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50;
     }
 
@@ -312,6 +341,14 @@ service cloud.firestore {
                       request.resource.data.keys().hasOnly(['ignoredIpHashes', 'updatedAt']) &&
                       request.resource.data.ignoredIpHashes is list &&
                       request.resource.data.ignoredIpHashes.size() <= 100;
+    }
+
+    // 4.2 Property alerts (visitor WhatsApp alert requests; contains PII)
+    //     Any visitor can create a validated alert; only admin reads/deletes; updates denied.
+    match /property_alerts/{alertId} {
+      allow read, delete: if isAdmin();
+      allow update: if false;
+      allow create: if isValidPropertyAlert(request.resource.data);
     }
 
     // 5. Default deny for all other paths and subcollections

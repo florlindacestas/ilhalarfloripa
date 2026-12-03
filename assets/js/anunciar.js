@@ -637,6 +637,7 @@ document.getElementById('form-anuncio').addEventListener('submit', async functio
       maxGuests: parseInt(document.getElementById('maxGuests').value, 10) || 1,
       furnished: document.getElementById('furnished').value,
       amenities,
+      acceptsPets: amenities.some((a) => String(a).toLowerCase().includes('pet')),
       description: document.getElementById('description').value.trim(),
       photos: photosToSave,
       videoUrl: document.getElementById('videoUrl') ? document.getElementById('videoUrl').value.trim() : '',

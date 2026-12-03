@@ -372,6 +372,105 @@ header {
   display: none;
 }
 
+/* Alerta de Novos Imóveis (Lead Capture) */
+.alert-lead-card {
+  margin-top: 40px;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 26px;
+  box-shadow: var(--shadow-md);
+}
+
+.alert-lead-badge {
+  display: inline-block;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+
+.alert-lead-card h3 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--dark);
+  margin-bottom: 4px;
+}
+
+.alert-lead-card p {
+  font-size: 14px;
+  color: var(--gray-600);
+  margin-bottom: 16px;
+}
+
+.alert-lead-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.alert-lead-lgpd {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--gray-600);
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.alert-lead-lgpd a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.alert-lead-feedback {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--secondary-light);
+  color: #065f46;
+}
+
+.seo-regions-bar {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--gray-600);
+}
+
+.seo-regions-bar span {
+  font-weight: 700;
+}
+
+.seo-regions-bar a {
+  color: var(--primary);
+  background: white;
+  border: 1px solid var(--gray-200);
+  padding: 5px 12px;
+  border-radius: 20px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12px;
+  transition: all 0.18s ease;
+}
+
+.seo-regions-bar a:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -973,6 +1072,12 @@ footer {
   .search-box {
     grid-template-columns: repeat(2, 1fr);
   }
+  .alert-lead-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .alert-lead-form button {
+    grid-column: 1 / -1;
+  }
   .search-actions {
     grid-column: 1 / -1;
   }
@@ -982,7 +1087,8 @@ footer {
 }
 
 @media (max-width: 768px) {
-  .search-box {
+  .search-box,
+  .alert-lead-form {
     grid-template-columns: 1fr;
   }
   .search-actions {

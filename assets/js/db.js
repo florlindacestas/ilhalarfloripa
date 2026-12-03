@@ -393,6 +393,13 @@ class IlhaLarStorage {
     if (filters.maxPrice && parseFloat(filters.maxPrice) > 0) {
       list = list.filter((item) => parseFloat(item.price) <= parseFloat(filters.maxPrice));
     }
+    if (filters.acceptsPets) {
+      list = list.filter(
+        (item) =>
+          item.acceptsPets === true ||
+          (Array.isArray(item.amenities) && item.amenities.some((a) => String(a).toLowerCase().includes("pet")))
+      );
+    }
     if (filters.search && filters.search.trim() !== "") {
       const q = filters.search.trim().toLowerCase();
       list = list.filter(
@@ -659,6 +666,38 @@ class IlhaLarStorage {
     for (const docSnap of snap.docs) {
       await fb.deleteDoc(fb.doc(fb.firestore, "visits", docSnap.id));
     }
+    return true;
+  }
+
+  // Alertas de imóveis (captação de interessados via WhatsApp com consentimento LGPD)
+  async savePropertyAlert(alertData) {
+    const fb = await waitForFirebase();
+    const id = "alert_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    const payload = {
+      id,
+      name: String(alertData.name || "").trim().slice(0, 100),
+      whatsapp: String(alertData.whatsapp || "").replace(/\D/g, "").slice(0, 25),
+      neighborhood: String(alertData.neighborhood || "todos").trim().slice(0, 80),
+      rentalType: ["todos", "anual", "temporada"].includes(alertData.rentalType) ? alertData.rentalType : "todos",
+      lgpdConsent: alertData.lgpdConsent === true,
+      createdAt: new Date().toISOString()
+    };
+    await fb.setDoc(fb.doc(fb.firestore, "property_alerts", id), payload);
+    return payload;
+  }
+
+  async getPropertyAlerts() {
+    const fb = await waitForFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.firestore, "property_alerts"));
+    const list = [];
+    snap.forEach((docSnap) => list.push(docSnap.data()));
+    list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return list;
+  }
+
+  async deletePropertyAlert(id) {
+    const fb = await waitForFirebase();
+    await fb.deleteDoc(fb.doc(fb.firestore, "property_alerts", id));
     return true;
   }
 }

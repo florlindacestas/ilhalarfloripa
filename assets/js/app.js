@@ -4,6 +4,7 @@
 
 let allProperties = [];
 let visibleCount = 12;
+let onlyPetsFilter = false;
 const PAGE_SIZE = 12;
 
 function escapeHtml(str) {
@@ -54,9 +55,27 @@ function registrarFiltroAcesso(bairro, tipo, busca) {
 // Inicialização da página
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    // Inicializa DB e carrega anúncios ativos
+    // Inicializa DB e carrega anúncios ativos (suporta páginas SEO por bairro e ?bairro= / ?tipo=)
     await window.db.seedIfEmpty();
-    await carregarImoveis();
+    const seoBairro = document.body ? document.body.dataset.seoBairro : '';
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramBairro = urlParams.get('bairro');
+    const paramTipo = urlParams.get('tipo');
+
+    const initialFilters = {};
+    if (seoBairro) {
+      initialFilters.neighborhood = seoBairro;
+    } else {
+      if (paramBairro && document.getElementById('filtro-bairro')) {
+        document.getElementById('filtro-bairro').value = paramBairro;
+        initialFilters.neighborhood = paramBairro;
+      }
+      if (paramTipo && document.getElementById('filtro-tipo')) {
+        document.getElementById('filtro-tipo').value = paramTipo;
+        initialFilters.rentalType = paramTipo;
+      }
+    }
+    await carregarImoveis(initialFilters);
 
     // Registra o acesso (IP não é armazenado; admin logado não é contabilizado)
     window.db.recordVisit('index');
@@ -84,14 +103,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Ativa busca ao pressionar Enter no input
-    document.getElementById('filtro-busca').addEventListener('keyup', (e) => {
-      if (e.key === 'Enter') aplicarFiltros();
-    });
+    const filtroBuscaEl = document.getElementById('filtro-busca');
+    if (filtroBuscaEl) {
+      filtroBuscaEl.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') aplicarFiltros();
+      });
+    }
 
     // Filtros reativos
-    document.getElementById('filtro-tipo').addEventListener('change', aplicarFiltros);
-    document.getElementById('filtro-bairro').addEventListener('change', aplicarFiltros);
-    document.getElementById('filtro-quartos').addEventListener('change', aplicarFiltros);
+    const filtroTipoEl = document.getElementById('filtro-tipo');
+    if (filtroTipoEl) filtroTipoEl.addEventListener('change', aplicarFiltros);
+    const filtroBairroEl = document.getElementById('filtro-bairro');
+    if (filtroBairroEl) filtroBairroEl.addEventListener('change', aplicarFiltros);
+    const filtroQuartosEl = document.getElementById('filtro-quartos');
+    if (filtroQuartosEl) filtroQuartosEl.addEventListener('change', aplicarFiltros);
     const filtroPreco = document.getElementById('filtro-preco');
     if (filtroPreco) filtroPreco.addEventListener('change', aplicarFiltros);
     const filtroOrdenacao = document.getElementById('filtro-ordenacao');
@@ -245,7 +270,8 @@ function aplicarFiltros() {
     rentalType: tipo,
     neighborhood: bairro,
     bedrooms: quartos,
-    maxPrice
+    maxPrice,
+    acceptsPets: onlyPetsFilter
   });
 
   registrarFiltroAcesso(bairro, tipo, busca);
@@ -262,6 +288,7 @@ function aplicarFiltroRapido(btn, modo, valor) {
   document.getElementById('filtro-quartos').value = '0';
   const precoEl = document.getElementById('filtro-preco');
   if (precoEl) precoEl.value = '0';
+  onlyPetsFilter = modo === 'pet';
 
   aplicarFiltros();
 }
@@ -276,12 +303,57 @@ function limparFiltros() {
   if (precoEl) precoEl.value = '0';
   const ordEl = document.getElementById('filtro-ordenacao');
   if (ordEl) ordEl.value = 'recentes';
+  onlyPetsFilter = false;
 
   document.querySelectorAll('.quick-chip').forEach(c => {
     c.classList.toggle('active', c.dataset.quick === 'todos');
   });
 
   carregarImoveis();
+}
+
+// Envia alerta de interesse em imóveis (WhatsApp + LGPD)
+async function enviarAlertaImovel(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-enviar-alerta');
+  const feedback = document.getElementById('alerta-feedback');
+  const nome = document.getElementById('alerta-nome').value.trim();
+  const whatsapp = document.getElementById('alerta-whatsapp').value.replace(/\D/g, '');
+  const bairro = document.getElementById('alerta-bairro').value;
+  const tipo = document.getElementById('alerta-tipo').value;
+  const lgpd = document.getElementById('alerta-lgpd').checked;
+
+  if (whatsapp.length < 10) {
+    alert('Informe um número de WhatsApp válido com DDD.');
+    return;
+  }
+  if (!lgpd) {
+    alert('É necessário concordar com a Política de Privacidade (LGPD).');
+    return;
+  }
+
+  btn.disabled = true;
+  const textoOrig = btn.innerHTML;
+  btn.innerHTML = 'Salvando...';
+
+  try {
+    await window.db.savePropertyAlert({
+      name: nome,
+      whatsapp,
+      neighborhood: bairro,
+      rentalType: tipo,
+      lgpdConsent: true
+    });
+    document.getElementById('form-alerta-imovel').reset();
+    feedback.style.display = 'block';
+    feedback.innerText = '✅ Alerta cadastrado! Quando surgir um imóvel compatível, nossa equipe avisará no seu WhatsApp.';
+  } catch (err) {
+    console.error('Erro ao salvar alerta:', err);
+    alert('Não foi possível cadastrar o alerta agora. Tente novamente em instantes.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = textoOrig;
+  }
 }
 
 // Abre modal de detalhes completos do imóvel

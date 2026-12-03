@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aluguel no Campeche Direto com Proprietário - Ilha Lar Floripa</title>
+  <meta name="description" content="Casas, sobrados e apartamentos para alugar no Campeche, Sul da Ilha em Florianópolis, anual e temporada direto com proprietário.">
+  <link rel="canonical" href="https://ilhalarfloripa.com/aluguel-campeche.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ilha Lar Floripa">
+  <meta property="og:title" content="Aluguel no Campeche Direto com Proprietário - Ilha Lar Floripa">
+  <meta property="og:description" content="Imóveis para aluguel anual e temporada no Campeche, Florianópolis/SC, direto com quem aluga.">
+  <meta property="og:url" content="https://ilhalarfloripa.com/aluguel-campeche.html">
+  <meta property="og:image" content="https://ilhalarfloripa.com/assets/images/logo.png">
+  <link rel="icon" type="image/png" href="assets/images/logo-icon.png">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261203-3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body data-seo-bairro="Campeche">
+  <header>
+    <div class="navbar">
+      <a href="index.html" class="logo-container">
+        <img src="assets/images/logo-horizontal.png" alt="Ilha Lar Floripa" class="logo-img">
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-outline">← Ver Todos os Bairros</a>
+        <a href="anunciar.html" class="btn btn-success">+ Anunciar Imóvel Grátis</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h2>Aluguel no Campeche — Sul da Ilha</h2>
+      <p>Encontre casas e apartamentos para locação anual ou temporada no Campeche, Florianópolis, direto com o proprietário no WhatsApp.</p>
+      <div class="hero-stats">
+        <div class="hero-stat-badge">🌊 Sul da Ilha • Campeche</div>
+        <div class="hero-stat-badge">💬 Direto com Proprietário</div>
+        <div class="hero-stat-badge">🆓 Anúncio 100% Gratuito</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-content" style="margin-top: 32px;">
+    <div class="section-header">
+      <div>
+        <h3 class="section-title">Imóveis Disponíveis no Campeche</h3>
+        <p class="results-count" id="contador-resultados">Carregando imóveis no Campeche...</p>
+      </div>
+      <div>
+        <a href="index.html?bairro=Campeche" class="btn btn-outline btn-sm">🔍 Abrir com todos os filtros</a>
+      </div>
+    </div>
+
+    <div id="grid-imoveis" class="properties-grid">
+      <div class="property-skeleton" aria-hidden="true"></div>
+      <div class="property-skeleton" aria-hidden="true"></div>
+      <div class="property-skeleton" aria-hidden="true"></div>
+    </div>
+
+    <div id="empty-state" style="display: none; text-align: center; padding: 50px 20px; background: white; border-radius: var(--radius); border: 1px dashed var(--gray-300); margin-top: 20px;">
+      <h4 style="font-size: 18px; font-weight: 700; color: var(--dark); margin-bottom: 6px;">Nenhum imóvel cadastrado no Campeche no momento</h4>
+      <p style="color: var(--gray-600); font-size: 14px; margin-bottom: 18px;">Veja imóveis em todo o Sul da Ilha ou anuncie o seu gratuitamente.</p>
+      <a href="index.html" class="btn btn-primary btn-sm">Ver Todos os Imóveis</a>
+    </div>
+  </main>
+
+  <div id="modal-detalhes" class="modal-overlay" onclick="fecharModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h4 id="modal-titulo" style="font-size: 18px; font-weight: 800; color: var(--dark);">Detalhes do Imóvel</h4>
+        <button class="modal-close" onclick="fecharModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-corpo"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-content">
+      <div class="footer-text"><strong>Ilha Lar Floripa</strong> &copy; 2026 — Aluguel em Florianópolis e Região.</div>
+      <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+        <a href="index.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">Início</a>
+        <a href="anunciar.html" style="color: var(--primary-light); font-size: 13px; text-decoration: none; font-weight: 600;">+ Postar Anúncio</a>
+        <a href="privacidade.html" style="color: #94a3b8; font-size: 13px; text-decoration: none;">Privacidade</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="assets/js/firebase-client.js?v=20261201-2"></script>
+  <script src="assets/js/db.js?v=20261201-2"></script>
+  <script src="assets/js/app.js?v=20261203-4"></script>
+</body>
+</html>

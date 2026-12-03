@@ -185,6 +185,7 @@
         <button type="button" class="quick-chip" data-quick="Trindade" onclick="aplicarFiltroRapido(this, 'bairro', 'Trindade')">Trindade</button>
         <button type="button" class="quick-chip" data-quick="Centro" onclick="aplicarFiltroRapido(this, 'bairro', 'Centro')">Centro</button>
         <button type="button" class="quick-chip" data-quick="Kobrasol (São José)" onclick="aplicarFiltroRapido(this, 'bairro', 'Kobrasol (São José)')">Kobrasol</button>
+        <button type="button" class="quick-chip" data-quick="pet" onclick="aplicarFiltroRapido(this, 'pet')">🐾 Aceita Pet</button>
       </div>
       <div class="sort-wrap">
         <label for="filtro-ordenacao">Ordenar:</label>
@@ -230,6 +231,55 @@
       <p style="color: var(--gray-600); font-size: 14px; margin-bottom: 18px;">Tente alterar os bairros ou limpar os filtros para ver todos os aluguéis disponíveis.</p>
       <button class="btn btn-primary btn-sm" onclick="limparFiltros()">Ver Todos os Imóveis</button>
     </div>
+
+    <!-- Alerta de Novos Imóveis no WhatsApp (Captação de Interessados) -->
+    <section class="alert-lead-card" aria-label="Alerta de novos imóveis">
+      <div class="alert-lead-header">
+        <div>
+          <span class="alert-lead-badge">🔔 Alerta Gratuito</span>
+          <h3>Não encontrou o imóvel ideal? Receba novos anúncios no WhatsApp</h3>
+          <p>Avise qual bairro e tipo de locação você procura. Quando entrar um imóvel compatível, nossa equipe entra em contato.</p>
+        </div>
+      </div>
+      <form id="form-alerta-imovel" class="alert-lead-form" onsubmit="enviarAlertaImovel(event)">
+        <input type="text" id="alerta-nome" class="form-control" placeholder="Seu nome" required minlength="2" maxlength="100">
+        <input type="tel" id="alerta-whatsapp" class="form-control" placeholder="WhatsApp (48) 99999-9999" required minlength="8" maxlength="25">
+        <select id="alerta-bairro" class="form-control">
+          <option value="todos">Qualquer Bairro</option>
+          <option value="Ingleses">Ingleses</option>
+          <option value="Canasvieiras">Canasvieiras</option>
+          <option value="Campeche">Campeche</option>
+          <option value="Lagoa da Conceição">Lagoa da Conceição</option>
+          <option value="Trindade">Trindade</option>
+          <option value="Centro">Centro</option>
+          <option value="Itacorubi">Itacorubi</option>
+          <option value="Kobrasol (São José)">Kobrasol (São José)</option>
+          <option value="Pedra Branca (Palhoça)">Pedra Branca (Palhoça)</option>
+        </select>
+        <select id="alerta-tipo" class="form-control">
+          <option value="todos">Anual ou Temporada</option>
+          <option value="anual">Aluguel Anual</option>
+          <option value="temporada">Temporada / Diária</option>
+        </select>
+        <button type="submit" id="btn-enviar-alerta" class="btn btn-primary" style="height: 42px; white-space: nowrap;">
+          🔔 Quero Receber Alertas
+        </button>
+        <label class="alert-lead-lgpd">
+          <input type="checkbox" id="alerta-lgpd" required>
+          <span>Concordo em receber contato via WhatsApp sobre imóveis disponíveis, conforme a <a href="privacidade.html">Política de Privacidade (LGPD)</a>.</span>
+        </label>
+      </form>
+      <div id="alerta-feedback" class="alert-lead-feedback" style="display: none;"></div>
+    </section>
+
+    <!-- Links rápidos por região (SEO Local) -->
+    <nav class="seo-regions-bar" aria-label="Bairros mais procurados">
+      <span>Bairros mais procurados:</span>
+      <a href="aluguel-ingleses.html">Aluguel nos Ingleses</a>
+      <a href="aluguel-trindade-ufsc.html">Aluguel na Trindade (UFSC)</a>
+      <a href="aluguel-campeche.html">Aluguel no Campeche</a>
+      <a href="aluguel-kobrasol-sao-jose.html">Aluguel no Kobrasol (São José)</a>
+    </nav>
 
     <!-- Banner: Anúncio Grátis + Suporte Opcional (Anunciamos para você, Visitas, Manutenções e Contrato de Locação) -->
     <section class="service-banner" aria-label="Anuncie grátis ou conte com nosso suporte">
@@ -314,7 +364,7 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-client.js?v=20261201-2"></script>
-  <script src="assets/js/db.js?v=20261201-2"></script>
-  <script src="assets/js/app.js?v=20261201-2"></script>
+  <script src="assets/js/db.js?v=20261203-4"></script>
+  <script src="assets/js/app.js?v=20261203-4"></script>
 </body>
 </html>
