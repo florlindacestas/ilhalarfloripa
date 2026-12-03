@@ -107,6 +107,7 @@ async function atualizarGateAdmin(user) {
 
   await carregarTabela();
   await carregarUsuarios();
+  await carregarAlertas();
   await carregarAcessos();
   carregarIpAdmin();
 }
@@ -238,6 +239,59 @@ async function carregarUsuarios() {
     }).join('');
   } catch (err) {
     console.warn('Erro ao listar anunciantes:', err);
+  }
+}
+
+async function carregarAlertas() {
+  const tbody = document.getElementById('tabela-alertas');
+  const badge = document.getElementById('badge-total-alertas');
+  if (!tbody || !window.db || !window.db.getPropertyAlerts) return;
+
+  try {
+    const alerts = await window.db.getPropertyAlerts();
+    if (badge) badge.innerText = alerts.length;
+
+    if (alerts.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--gray-600);">Nenhum interessado cadastrado para alertas ainda.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = alerts.map((a) => {
+      const digits = String(a.whatsapp || '').replace(/\D/g, '');
+      const bairroLabel = a.neighborhood && a.neighborhood !== 'todos' ? a.neighborhood : 'Qualquer Bairro';
+      const tipoLabel = a.rentalType === 'anual' ? 'Aluguel Anual' : (a.rentalType === 'temporada' ? 'Temporada' : 'Anual ou Temporada');
+      const dataFmt = a.createdAt ? new Date(a.createdAt).toLocaleString('pt-BR') : '-';
+      const msg = encodeURIComponent(
+        `Olá ${a.name || ''}! Aqui é do Ilha Lar Floripa. Vi que você cadastrou um alerta para imóveis em ${bairroLabel} (${tipoLabel}) e temos novidades para te mostrar!`
+      );
+      const waLink = `https://wa.me/55${digits}?text=${msg}`;
+
+      return `
+        <tr style="border-bottom: 1px solid var(--gray-200);">
+          <td style="padding: 12px 16px; font-weight: 600; color: var(--dark);">${escaparHtml(a.name || '-')}</td>
+          <td style="padding: 12px 16px; font-family: monospace;">${escaparHtml(a.whatsapp || '-')}</td>
+          <td style="padding: 12px 16px;">${escaparHtml(bairroLabel)}</td>
+          <td style="padding: 12px 16px;">${escaparHtml(tipoLabel)}</td>
+          <td style="padding: 12px 16px;">${escaparHtml(dataFmt)}</td>
+          <td style="padding: 12px 16px; text-align: right; white-space: nowrap;">
+            <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm" style="margin-right: 6px;">💬 Chamar</a>
+            <button type="button" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5;" onclick="excluirAlertaImovel('${escaparHtml(a.id)}')">🗑️ Excluir</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.warn('Erro ao carregar alertas:', err);
+  }
+}
+
+async function excluirAlertaImovel(id) {
+  if (!confirm('Remover este alerta de interessado?')) return;
+  try {
+    await window.db.deletePropertyAlert(id);
+    await carregarAlertas();
+  } catch (err) {
+    alert('Não foi possível excluir o alerta: ' + (err.message || 'erro desconhecido.'));
   }
 }
 

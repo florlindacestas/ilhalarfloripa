@@ -192,6 +192,29 @@
         </div>
       </div>
 
+      <!-- Tabela de Alertas de Imóveis (Interessados) -->
+      <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 28px;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <span>🔔 Alertas de Imóveis (Interessados) <span id="badge-total-alertas" style="font-size: 12px; background: var(--primary-light); color: var(--primary); padding: 2px 10px; border-radius: 20px; margin-left: 6px;">0</span></span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="carregarAlertas()">🔄 Atualizar</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+              <tr style="background: var(--gray-100); border-bottom: 1px solid var(--gray-200); color: var(--gray-600);">
+                <th style="padding: 12px 16px;">Nome</th>
+                <th style="padding: 12px 16px;">WhatsApp</th>
+                <th style="padding: 12px 16px;">Bairro</th>
+                <th style="padding: 12px 16px;">Tipo</th>
+                <th style="padding: 12px 16px;">Data</th>
+                <th style="padding: 12px 16px; text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-alertas"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Contador de Acessos e Locais dos Visitantes (LGPD: sem armazenar IP) -->
       <div style="background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 28px;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--gray-200); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -295,7 +318,7 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-client.js?v=20261201-2"></script>
-  <script src="assets/js/db.js?v=20261201-2"></script>
-  <script src="assets/js/admin.js?v=20261201-2"></script>
+  <script src="assets/js/db.js?v=20261203-4"></script>
+  <script src="assets/js/admin.js?v=20261203-5"></script>
 </body>
 </html>
