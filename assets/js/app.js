@@ -3,6 +3,23 @@
  */
 
 let allProperties = [];
+let visibleCount = 12;
+const PAGE_SIZE = 12;
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeImageUrl(url) {
+  const s = String(url || '').trim();
+  if (/^(https?:\/\/|data:image\/|assets\/images\/)/i.test(s)) return s;
+  return 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800';
+}
 
 // Mapa bairro -> cidade usado apenas nas estatísticas de acesso.
 const BAIRRO_CIDADE = {
@@ -75,53 +92,96 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('filtro-tipo').addEventListener('change', aplicarFiltros);
     document.getElementById('filtro-bairro').addEventListener('change', aplicarFiltros);
     document.getElementById('filtro-quartos').addEventListener('change', aplicarFiltros);
+    const filtroPreco = document.getElementById('filtro-preco');
+    if (filtroPreco) filtroPreco.addEventListener('change', aplicarFiltros);
+    const filtroOrdenacao = document.getElementById('filtro-ordenacao');
+    if (filtroOrdenacao) filtroOrdenacao.addEventListener('change', aplicarFiltros);
+
+    // Abre imóvel automaticamente se vier via link compartilhado (?imovel=ID)
+    try {
+      const imovelId = new URLSearchParams(window.location.search).get('imovel');
+      if (imovelId) {
+        abrirModal(imovelId);
+      }
+    } catch (e) {}
 
   } catch (error) {
     console.error("Erro ao inicializar:", error);
   }
 });
 
-// Carrega imóveis do IndexedDB
+// Carrega imóveis do Firestore/cache e aplica ordenação + paginação
 async function carregarImoveis(filtros = {}) {
   const grid = document.getElementById('grid-imoveis');
   const contador = document.getElementById('contador-resultados');
   const emptyState = document.getElementById('empty-state');
+  const loadMoreWrap = document.getElementById('load-more-wrap');
 
   allProperties = await window.db.getProperties(filtros);
 
+  const ordenacaoEl = document.getElementById('filtro-ordenacao');
+  const ordenacao = ordenacaoEl ? ordenacaoEl.value : 'recentes';
+  if (ordenacao === 'menor-preco') {
+    allProperties.sort((a, b) => (parseFloat(a.price) || 0) - (parseFloat(b.price) || 0));
+  } else if (ordenacao === 'maior-preco') {
+    allProperties.sort((a, b) => (parseFloat(b.price) || 0) - (parseFloat(a.price) || 0));
+  }
+
+  visibleCount = PAGE_SIZE;
   contador.innerText = `${allProperties.length} ${allProperties.length === 1 ? 'imóvel disponível' : 'imóveis disponíveis'} em Florianópolis e Região`;
 
   if (allProperties.length === 0) {
     grid.innerHTML = '';
     emptyState.style.display = 'block';
+    if (loadMoreWrap) loadMoreWrap.style.display = 'none';
     return;
   }
 
   emptyState.style.display = 'none';
-  grid.innerHTML = allProperties.map(prop => renderCard(prop)).join('');
+  renderizarPaginaAtual();
+}
+
+function renderizarPaginaAtual() {
+  const grid = document.getElementById('grid-imoveis');
+  const loadMoreWrap = document.getElementById('load-more-wrap');
+  const visiveis = allProperties.slice(0, visibleCount);
+  grid.innerHTML = visiveis.map(prop => renderCard(prop)).join('');
+  if (loadMoreWrap) {
+    loadMoreWrap.style.display = allProperties.length > visibleCount ? 'block' : 'none';
+  }
+}
+
+function carregarMaisImoveis() {
+  visibleCount += PAGE_SIZE;
+  renderizarPaginaAtual();
 }
 
 // Renderiza o card individual de cada imóvel
 function renderCard(prop) {
-  const fotoPrincipal = (prop.photos && prop.photos.length > 0) ? prop.photos[0] : 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800';
+  const fotoPrincipal = safeImageUrl((prop.photos && prop.photos.length > 0) ? prop.photos[0] : '');
   const isTemporada = prop.rentalType === 'temporada';
   const badgeClass = isTemporada ? 'badge-temporada' : 'badge-anual';
   const badgeText = isTemporada ? 'Temporada' : 'Aluguel Anual';
   const periodText = isTemporada ? '/diária' : '/mês';
+  const safeId = escapeHtml(prop.id);
+  const safeTitle = escapeHtml(prop.title);
+  const safeNeighborhood = escapeHtml(prop.neighborhood);
+  const safeCity = escapeHtml(prop.city);
+  const phoneDigits = String(prop.advertiserPhone || '').replace(/\D/g, '');
 
   // Mensagem pré-formatada para o WhatsApp
   const msgWhatsApp = encodeURIComponent(
     `Olá! Vi o anúncio no Ilha Lar Floripa: "${prop.title}" (${prop.neighborhood}, ${prop.city}) no valor de R$ ${prop.price}${periodText}. Ainda está disponível? Gostaria de mais informações!`
   );
-  const linkWhatsApp = `https://wa.me/55${prop.advertiserPhone}?text=${msgWhatsApp}`;
+  const linkWhatsApp = `https://wa.me/55${phoneDigits}?text=${msgWhatsApp}`;
 
   // Amenities resumidas
-  const amenitiesPills = (prop.amenities || []).slice(0, 3).map(a => `<span class="amenity-pill">${a}</span>`).join('');
+  const amenitiesPills = (prop.amenities || []).slice(0, 3).map(a => `<span class="amenity-pill">${escapeHtml(a)}</span>`).join('');
 
   return `
     <div class="property-card">
-      <div class="card-image-wrap" onclick="abrirModal('${prop.id}')" style="cursor: pointer;">
-        <img src="${fotoPrincipal}" alt="${prop.title}" class="card-image" loading="lazy">
+      <div class="card-image-wrap" onclick="abrirModal('${safeId}')" style="cursor: pointer;">
+        <img src="${fotoPrincipal}" alt="${safeTitle}" class="card-image" loading="lazy">
         <span class="card-badge-type ${badgeClass}">${badgeText}</span>
         <span class="card-badge-direct">${prop.videoUrl ? '🎬 Com Vídeo • ' : ''}Direto c/ ${prop.advertiserType === 'proprietario' ? 'Proprietário' : 'Anunciante'}</span>
         <div class="card-price-tag">
@@ -131,25 +191,25 @@ function renderCard(prop) {
 
       <div class="card-body">
         <div class="card-location">
-          📍 ${prop.neighborhood}, ${prop.city}
+          📍 ${safeNeighborhood}, ${safeCity}
         </div>
-        <h4 class="card-title" onclick="abrirModal('${prop.id}')" style="cursor: pointer;">
-          ${prop.title}
+        <h4 class="card-title" onclick="abrirModal('${safeId}')" style="cursor: pointer;">
+          ${safeTitle}
         </h4>
 
         <div class="card-features">
           <div class="card-feature-item" title="Dormitórios">
-            🛏️ <strong>${prop.bedrooms}</strong> ${prop.bedrooms === 1 ? 'quarto' : 'quartos'}
+            🛏️ <strong>${parseInt(prop.bedrooms, 10) || 0}</strong> ${prop.bedrooms === 1 ? 'quarto' : 'quartos'}
           </div>
           <div class="card-feature-item" title="Banheiros">
-            🚿 <strong>${prop.bathrooms}</strong> ${prop.bathrooms === 1 ? 'banheiro' : 'banheiros'}
+            🚿 <strong>${parseInt(prop.bathrooms, 10) || 0}</strong> ${prop.bathrooms === 1 ? 'banheiro' : 'banheiros'}
           </div>
           <div class="card-feature-item" title="Vagas">
-            🚗 <strong>${prop.garageSpots}</strong> ${prop.garageSpots === 1 ? 'vaga' : 'vagas'}
+            🚗 <strong>${parseInt(prop.garageSpots, 10) || 0}</strong> ${prop.garageSpots === 1 ? 'vaga' : 'vagas'}
           </div>
           ${isTemporada ? `
             <div class="card-feature-item" title="Máx. Hóspedes">
-              👥 <strong>${prop.maxGuests}</strong> pessoas
+              👥 <strong>${parseInt(prop.maxGuests, 10) || 1}</strong> pessoas
             </div>
           ` : ''}
         </div>
@@ -159,10 +219,10 @@ function renderCard(prop) {
         </div>
 
         <div class="card-footer">
-          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModal('${prop.id}')" style="flex: 1;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModal('${safeId}')" style="flex: 1;">
             Ver Detalhes
           </button>
-          <a href="${linkWhatsApp}" target="_blank" class="btn-whatsapp" title="Falar no WhatsApp">
+          <a href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" title="Falar no WhatsApp">
             <span>💬 WhatsApp</span>
           </a>
         </div>
@@ -177,15 +237,33 @@ function aplicarFiltros() {
   const tipo = document.getElementById('filtro-tipo').value;
   const bairro = document.getElementById('filtro-bairro').value;
   const quartos = document.getElementById('filtro-quartos').value;
+  const precoEl = document.getElementById('filtro-preco');
+  const maxPrice = precoEl ? precoEl.value : '0';
 
   carregarImoveis({
     search: busca,
     rentalType: tipo,
     neighborhood: bairro,
-    bedrooms: quartos
+    bedrooms: quartos,
+    maxPrice
   });
 
   registrarFiltroAcesso(bairro, tipo, busca);
+}
+
+// Chips de filtro rápido
+function aplicarFiltroRapido(btn, modo, valor) {
+  document.querySelectorAll('.quick-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  document.getElementById('filtro-busca').value = '';
+  document.getElementById('filtro-tipo').value = modo === 'tipo' ? valor : 'todos';
+  document.getElementById('filtro-bairro').value = modo === 'bairro' ? valor : 'todos';
+  document.getElementById('filtro-quartos').value = '0';
+  const precoEl = document.getElementById('filtro-preco');
+  if (precoEl) precoEl.value = '0';
+
+  aplicarFiltros();
 }
 
 // Limpa filtros
@@ -194,6 +272,15 @@ function limparFiltros() {
   document.getElementById('filtro-tipo').value = 'todos';
   document.getElementById('filtro-bairro').value = 'todos';
   document.getElementById('filtro-quartos').value = '0';
+  const precoEl = document.getElementById('filtro-preco');
+  if (precoEl) precoEl.value = '0';
+  const ordEl = document.getElementById('filtro-ordenacao');
+  if (ordEl) ordEl.value = 'recentes';
+
+  document.querySelectorAll('.quick-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.quick === 'todos');
+  });
+
   carregarImoveis();
 }
 
@@ -216,23 +303,29 @@ async function abrirModal(id) {
 
   modalTitulo.innerText = prop.title;
 
+  try {
+    history.replaceState(null, '', `?imovel=${encodeURIComponent(prop.id)}`);
+  } catch (e) {}
+
   const isTemporada = prop.rentalType === 'temporada';
   const periodText = isTemporada ? '/diária' : '/mês';
+  const phoneDigits = String(prop.advertiserPhone || '').replace(/\D/g, '');
+  const shareUrl = `${window.location.origin}${window.location.pathname}?imovel=${encodeURIComponent(prop.id)}`;
   const msgWhatsApp = encodeURIComponent(
-    `Olá! Vi o anúncio no Ilha Lar Floripa: "${prop.title}" (${prop.neighborhood}, ${prop.city}) no valor de R$ ${prop.price}${periodText}. Gostaria de agendar uma visita/saber mais!`
+    `Olá! Vi o anúncio no Ilha Lar Floripa: "${prop.title}" (${prop.neighborhood}, ${prop.city}) no valor de R$ ${prop.price}${periodText}. Link: ${shareUrl} — Gostaria de agendar uma visita/saber mais!`
   );
-  const linkWhatsApp = `https://wa.me/55${prop.advertiserPhone}?text=${msgWhatsApp}`;
+  const linkWhatsApp = `https://wa.me/55${phoneDigits}?text=${msgWhatsApp}`;
 
   // Galeria de fotos
   const fotosHtml = (prop.photos || []).map((f, i) => `
     <div style="height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
-      <img src="${f}" alt="Foto ${i+1}" style="width: 100%; height: 100%; object-fit: cover;">
+      <img src="${safeImageUrl(f)}" alt="Foto ${i+1}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
     </div>
   `).join('');
 
   // Comodidades
   const comodidadesHtml = (prop.amenities || []).map(a => `
-    <span class="amenity-pill" style="font-size: 13px; padding: 6px 12px; background: var(--primary-light); color: var(--primary-hover);">✓ ${a}</span>
+    <span class="amenity-pill" style="font-size: 13px; padding: 6px 12px; background: var(--primary-light); color: var(--primary-hover);">✓ ${escapeHtml(a)}</span>
   `).join('');
 
   const videoHtml = prop.videoUrl && window.renderVideoHtml ? window.renderVideoHtml(prop.videoUrl) : '';
@@ -257,22 +350,22 @@ async function abrirModal(id) {
         <div style="font-size: 26px; font-weight: 800; color: var(--primary);">
           R$ ${parseFloat(prop.price).toLocaleString('pt-BR')} <span style="font-size: 14px; font-weight: 400; color: #64748b;">${periodText}</span>
         </div>
-        ${prop.caucao ? `<div style="font-size: 12px; color: #475569; margin-top: 4px;"><strong>Garantia/Caução:</strong> ${prop.caucao}</div>` : ''}
-        ${prop.incluso ? `<div style="font-size: 12px; color: #059669; margin-top: 2px;"><strong>Incluso:</strong> ${prop.incluso}</div>` : ''}
+        ${prop.caucao ? `<div style="font-size: 12px; color: #475569; margin-top: 4px;"><strong>Garantia/Caução:</strong> ${escapeHtml(prop.caucao)}</div>` : ''}
+        ${prop.incluso ? `<div style="font-size: 12px; color: #059669; margin-top: 2px;"><strong>Incluso:</strong> ${escapeHtml(prop.incluso)}</div>` : ''}
       </div>
       <div style="text-align: right;">
-        <div style="font-weight: 700; color: #1e293b; font-size: 15px;">📍 ${prop.neighborhood}, ${prop.city}</div>
-        <div style="font-size: 13px; color: #64748b;">${prop.region}</div>
-        ${prop.address ? `<div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">${prop.address}</div>` : ''}
+        <div style="font-weight: 700; color: #1e293b; font-size: 15px;">📍 ${escapeHtml(prop.neighborhood)}, ${escapeHtml(prop.city)}</div>
+        <div style="font-size: 13px; color: #64748b;">${escapeHtml(prop.region)}</div>
+        ${prop.address ? `<div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">${escapeHtml(prop.address)}</div>` : ''}
       </div>
     </div>
 
     <!-- Estrutura do Imóvel -->
     <div style="display: flex; gap: 20px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap;">
-      <div>🛏️ <strong>${prop.bedrooms}</strong> Dormitórios</div>
-      <div>🚿 <strong>${prop.bathrooms}</strong> Banheiros</div>
-      <div>🚗 <strong>${prop.garageSpots}</strong> Vagas de Garagem</div>
-      ${isTemporada ? `<div>👥 <strong>${prop.maxGuests}</strong> Hóspedes Máximo</div>` : ''}
+      <div>🛏️ <strong>${parseInt(prop.bedrooms, 10) || 0}</strong> Dormitórios</div>
+      <div>🚿 <strong>${parseInt(prop.bathrooms, 10) || 0}</strong> Banheiros</div>
+      <div>🚗 <strong>${parseInt(prop.garageSpots, 10) || 0}</strong> Vagas de Garagem</div>
+      ${isTemporada ? `<div>👥 <strong>${parseInt(prop.maxGuests, 10) || 1}</strong> Hóspedes Máximo</div>` : ''}
       <div>🛋️ Mobília: <strong>${prop.furnished === 'sim' ? 'Totalmente Mobiliado' : (prop.furnished === 'parcial' ? 'Semimobiliado' : 'Sem Mobília')}</strong></div>
     </div>
 
@@ -290,7 +383,7 @@ async function abrirModal(id) {
     <div style="margin-bottom: 24px;">
       <h5 style="font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #1e293b;">Sobre o Imóvel:</h5>
       <p style="font-size: 14px; color: #334155; white-space: pre-line; line-height: 1.6;">
-        ${prop.description || 'Nenhuma descrição detalhada informada.'}
+        ${escapeHtml(prop.description || 'Nenhuma descrição detalhada informada.')}
       </p>
     </div>
 
@@ -298,11 +391,14 @@ async function abrirModal(id) {
     <div style="background: var(--primary-light); padding: 20px; border-radius: 10px; border: 1px solid #b7dfd7; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
       <div>
         <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary);">Contato do Anunciante</div>
-        <div style="font-size: 18px; font-weight: 800; color: #0f172a;">${prop.advertiserName} (${prop.advertiserType === 'proprietario' ? 'Direto com Proprietário' : 'Anunciante'})</div>
-        <div style="font-size: 14px; color: #475569;">WhatsApp: ${prop.advertiserPhone}</div>
+        <div style="font-size: 18px; font-weight: 800; color: #0f172a;">${escapeHtml(prop.advertiserName)} (${prop.advertiserType === 'proprietario' ? 'Direto com Proprietário' : 'Anunciante'})</div>
+        <div style="font-size: 14px; color: #475569;">WhatsApp: ${escapeHtml(prop.advertiserPhone)}</div>
       </div>
-      <div>
-        <a href="${linkWhatsApp}" target="_blank" class="btn btn-success" style="padding: 12px 24px; font-size: 15px;">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-outline" onclick="copiarLinkImovel('${escapeHtml(prop.id)}', this)" style="background: white;">
+          🔗 Copiar Link
+        </button>
+        <a href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" class="btn btn-success" style="padding: 12px 24px; font-size: 15px;">
           💬 Conversar Agora no WhatsApp
         </a>
       </div>
@@ -312,10 +408,30 @@ async function abrirModal(id) {
   modal.classList.add('active');
 }
 
+function copiarLinkImovel(id, btn) {
+  const url = `${window.location.origin}${window.location.pathname}?imovel=${encodeURIComponent(id)}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      if (btn) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '✅ Link copiado!';
+        setTimeout(() => { btn.innerHTML = orig; }, 2200);
+      }
+    }).catch(() => window.prompt('Copie o link do imóvel:', url));
+  } else {
+    window.prompt('Copie o link do imóvel:', url);
+  }
+}
+
 // Fecha modal
 function fecharModal(e) {
   const modal = document.getElementById('modal-detalhes');
   modal.classList.remove('active');
+  try {
+    if (window.location.search.includes('imovel=')) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+  } catch (err) {}
 }
 
 function aceitarAvisoLgpd() {

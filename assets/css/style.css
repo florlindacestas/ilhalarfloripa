@@ -220,7 +220,7 @@ header {
   box-shadow: 0 14px 30px -6px rgb(15 23 42 / 0.12), 0 4px 10px -4px rgb(15 23 42 / 0.06);
   border: 1px solid rgba(226, 232, 240, 0.9);
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1.25fr 0.95fr auto;
+  grid-template-columns: 1.25fr 0.95fr 1.15fr 0.85fr 0.9fr auto;
   gap: 12px;
   align-items: end;
 }
@@ -288,6 +288,88 @@ header {
   background: #e2e8f0;
   color: var(--dark);
   border-color: var(--gray-300);
+}
+
+/* Chips rápidos e ordenação */
+.search-quick-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quick-chip {
+  background: white;
+  border: 1px solid var(--gray-200);
+  color: var(--gray-600);
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.quick-chip.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.sort-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort-wrap label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray-600);
+  white-space: nowrap;
+}
+
+.sort-select {
+  width: auto;
+  min-width: 150px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+
+/* Skeleton loading */
+.property-skeleton {
+  height: 360px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s infinite linear;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* CTA Flutuante Mobile */
+.mobile-floating-cta {
+  display: none;
 }
 
 .form-group {
@@ -908,6 +990,30 @@ footer {
   }
   .btn-search-primary {
     flex: 1;
+  }
+  .sort-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mobile-floating-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    z-index: 45;
+    background: var(--secondary);
+    color: white;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    box-shadow: 0 10px 24px rgba(5, 150, 105, 0.35);
+  }
+  footer {
+    padding-bottom: 76px;
   }
   .form-grid-2, .form-grid-3 {
     grid-template-columns: 1fr;
