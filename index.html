@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ilha Lar Floripa - Aluguel em Florianópolis e Região</title>
   <link rel="icon" type="image/png" href="assets/images/logo-icon.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261201-2">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261203-2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -122,9 +122,20 @@
         </select>
       </div>
 
-      <div>
-        <button type="button" class="btn btn-primary" style="width: 100%; padding: 11px;" onclick="aplicarFiltros()">
-          🔍 Filtrar
+      <div class="search-actions">
+        <button type="button" class="btn btn-search-primary" onclick="aplicarFiltros()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Buscar</span>
+        </button>
+        <button type="button" class="btn btn-search-clear" onclick="limparFiltros()" title="Limpar filtros" aria-label="Limpar filtros">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Limpar</span>
         </button>
       </div>
     </div>
@@ -157,7 +168,11 @@
     <section class="service-banner" aria-label="Anuncie grátis ou conte com nosso suporte">
       <div class="service-banner-content">
         <span class="service-banner-badge">🆓 Portal 100% Gratuito para Anunciar</span>
-        <h3>Anunciamos para você! Precisa de visitas, manutenções e contrato de locação? Também fazemos.</h3>
+        <h3>
+          <span>Anunciamos para você!</span>
+          <span>Realizamos visitas.</span>
+          <span>Contrato de locação.</span>
+        </h3>
         <p>
           O <strong>Ilha Lar Floripa</strong> é gratuito para publicar e divulgar seu imóvel em Florianópolis e região.
           Você pode cadastrar seu anúncio por conta própria de graça ou contar com a nossa equipe para montar o anúncio para você, além de suporte opcional com visitas guiadas, manutenções e elaboração de contrato de locação.
