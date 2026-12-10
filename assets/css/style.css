@@ -1,10 +1,10 @@
 /* Ilha Lar Floripa - Estilos Gerais */
 :root {
-  --primary: #1a6b62;        /* Verde Ilha (Logo IlhaLar) */
-  --primary-hover: #13524b;
-  --primary-light: #e6f4f1;
-  --secondary: #059669;      /* Verde Esmeralda / Natureza */
-  --secondary-light: #d1fae5;
+  --primary: #1d4ed8;        /* Azul Oceano */
+  --primary-hover: #1e40af;
+  --primary-light: #eff6ff;
+  --secondary: #0284c7;      /* Azul Celeste */
+  --secondary-light: #e0f2fe;
   --accent: #eb693c;         /* Laranja Sol (Logo IlhaLar) */
   --dark: #0f172a;           /* Grafite Escuro */
   --gray-100: #f8fafc;
@@ -140,7 +140,7 @@ header {
   color: white;
 }
 .btn-success:hover {
-  background: #047857;
+  background: #0369a1;
   transform: translateY(-1px);
 }
 
@@ -161,7 +161,7 @@ header {
 
 /* Banner Hero */
 .hero {
-  background: linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.75)), 
+  background: linear-gradient(rgba(15, 23, 42, 0.72), rgba(29, 78, 216, 0.45)), 
               url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600&auto=format&fit=crop&q=80') center/cover;
   color: white;
   padding: 48px 20px 60px;
@@ -437,7 +437,7 @@ header {
   font-size: 13px;
   font-weight: 600;
   background: var(--secondary-light);
-  color: #065f46;
+  color: #1e40af;
 }
 
 .seo-regions-bar {
@@ -818,7 +818,7 @@ header {
 }
 
 .photo-upload-zone:hover {
-  background: #cceae3;
+  background: #dbeafe;
 }
 
 .photo-preview-grid {
@@ -927,7 +927,7 @@ header {
 /* Banner de Serviço Opcional (Anúncio + Visitas + Manutenções) */
 .service-banner {
   margin-top: 48px;
-  background: linear-gradient(135deg, #134e47 0%, #1a6b62 65%, #0f172a 100%);
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 65%, #0f172a 100%);
   border-radius: var(--radius);
   padding: 32px;
   color: white;

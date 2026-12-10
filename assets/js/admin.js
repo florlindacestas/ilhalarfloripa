@@ -567,7 +567,7 @@ Portal web gratuito de anúncios de aluguéis de imóveis para Florianópolis e 
 PREMISSAS INVIOLÁVEIS:
 1. Anúncio 100% gratuito e sem burocracia, focado em contato direto com o anunciante/proprietário via WhatsApp (wa.me/55...).
 2. Persistência em nuvem via Firebase Auth + Cloud Firestore (projeto ilhalarfloripa, região southamerica-east1), através da camada modular assets/js/db.js e assets/js/firebase-client.js (SDK modular v10 via CDN).
-3. Identidade visual oficial da marca (verde ilha #1a6b62, laranja sol #eb693c, grafite #0f172a) com logomarca oficial em assets/images/logo-horizontal.png, logo.png e favicon logo-icon.png.
+3. Identidade visual oficial da marca (azul oceano #1d4ed8, azul celeste #0284c7, laranja sol #eb693c, grafite #0f172a) com logomarca oficial em assets/images/logo-horizontal.png, logo.png e favicon logo-icon.png.
 4. Cadastro obrigatório gratuito (Nome, CPF privado, E-mail ou Login Google) antes de publicar anúncio; o CPF fica apenas na coleção privada users e nunca é exposto na vitrine pública.
 5. Painel admin.html oculto da vitrine pública e protegido via Firebase Auth + Firestore Security Rules (Google verificado, usuário interno admin ou documento na coleção admins).
 6. Fotos comprimidas no navegador via Canvas HTML5 (maxWidth 900, quality 0.65), no máximo 8 por anúncio, respeitando o limite de 1 MB por documento do Firestore.

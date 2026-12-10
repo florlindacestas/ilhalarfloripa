@@ -13,9 +13,9 @@ function showBoxMsg(boxId, message, isError = true) {
   const el = document.getElementById(boxId);
   if (!el) return;
   el.style.display = 'block';
-  el.style.background = isError ? '#fef2f2' : '#ecfdf5';
-  el.style.border = isError ? '1px solid #fecaca' : '1px solid #a7f3d0';
-  el.style.color = isError ? '#991b1b' : '#065f46';
+  el.style.background = isError ? '#fef2f2' : '#eff6ff';
+  el.style.border = isError ? '1px solid #fecaca' : '1px solid #bfdbfe';
+  el.style.color = isError ? '#991b1b' : '#1e40af';
   el.textContent = message;
 }
 
@@ -405,7 +405,7 @@ async function carregarMeusAnuncios(uid) {
           <strong style="font-size: 14px; color: var(--dark);">${prop.title}</strong>
           <div style="font-size: 12px; color: var(--gray-600); margin-top: 2px;">
             ${prop.neighborhood}, ${prop.city} • R$ ${parseFloat(prop.price).toLocaleString('pt-BR')} •
-            <strong style="color: ${isAtivo ? '#059669' : '#64748b'};">${isAtivo ? 'Ativo' : 'Pausado'}</strong>
+            <strong style="color: ${isAtivo ? '#0284c7' : '#64748b'};">${isAtivo ? 'Ativo' : 'Pausado'}</strong>
           </div>
         </div>
         <div style="display: flex; gap: 8px;">

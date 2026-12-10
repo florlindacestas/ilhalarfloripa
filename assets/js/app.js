@@ -423,7 +423,7 @@ async function abrirModal(id) {
           R$ ${parseFloat(prop.price).toLocaleString('pt-BR')} <span style="font-size: 14px; font-weight: 400; color: #64748b;">${periodText}</span>
         </div>
         ${prop.caucao ? `<div style="font-size: 12px; color: #475569; margin-top: 4px;"><strong>Garantia/Caução:</strong> ${escapeHtml(prop.caucao)}</div>` : ''}
-        ${prop.incluso ? `<div style="font-size: 12px; color: #059669; margin-top: 2px;"><strong>Incluso:</strong> ${escapeHtml(prop.incluso)}</div>` : ''}
+        ${prop.incluso ? `<div style="font-size: 12px; color: #0284c7; margin-top: 2px;"><strong>Incluso:</strong> ${escapeHtml(prop.incluso)}</div>` : ''}
       </div>
       <div style="text-align: right;">
         <div style="font-weight: 700; color: #1e293b; font-size: 15px;">📍 ${escapeHtml(prop.neighborhood)}, ${escapeHtml(prop.city)}</div>
@@ -460,7 +460,7 @@ async function abrirModal(id) {
     </div>
 
     <!-- Contato com o Anunciante -->
-    <div style="background: var(--primary-light); padding: 20px; border-radius: 10px; border: 1px solid #b7dfd7; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+    <div style="background: var(--primary-light); padding: 20px; border-radius: 10px; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
       <div>
         <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary);">Contato do Anunciante</div>
         <div style="font-size: 18px; font-weight: 800; color: #0f172a;">${escapeHtml(prop.advertiserName)} (${prop.advertiserType === 'proprietario' ? 'Direto com Proprietário' : 'Anunciante'})</div>
