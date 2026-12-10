@@ -158,9 +158,13 @@ async function carregarTabela() {
 
   tbody.innerHTML = all.map((prop) => {
     const isAtivo = prop.status === 'ativo';
-    const statusBadge = isAtivo
-      ? '<span style="background: var(--secondary-light); color: var(--secondary); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Ativo</span>'
-      : '<span style="background: var(--gray-200); color: var(--gray-600); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Pausado</span>';
+    const isAlugada = prop.status === 'alugado';
+    let statusBadge = '<span style="background: var(--gray-200); color: var(--gray-600); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Pausado</span>';
+    if (isAtivo) {
+      statusBadge = '<span style="background: var(--secondary-light); color: var(--secondary); padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">Ativo</span>';
+    } else if (isAlugada) {
+      statusBadge = '<span style="background: #fee2e2; color: #b91c1c; padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px;">🏷️ Alugada</span>';
+    }
 
     const foto = prop.photos && prop.photos.length > 0 ? prop.photos[0] : 'assets/images/logo.png';
 
@@ -195,6 +199,9 @@ async function carregarTabela() {
             <a href="anunciar.html?edit=${encodeURIComponent(prop.id)}" class="btn btn-outline btn-sm" title="Editar dados, valor ou fotos deste anúncio">
               ✏️ Editar
             </a>
+            <button class="btn btn-outline btn-sm" onclick="marcarAlugada('${prop.id}', ${isAlugada ? 'false' : 'true'})" style="${isAlugada ? 'color: #0284c7; border-color: #bae6fd;' : 'color: #b91c1c; border-color: #fecaca;'}" title="${isAlugada ? 'Remover faixa de alugada' : 'Colocar faixa de Alugada na vitrine'}">
+              ${isAlugada ? '✅ Disponível' : '🏷️ Alugada'}
+            </button>
             <button class="btn btn-outline btn-sm" onclick="alternarStatus('${prop.id}')" title="${isAtivo ? 'Pausar anúncio na vitrine' : 'Ativar anúncio'}">
               ${isAtivo ? '⏸️ Pausar' : '▶️ Ativar'}
             </button>
@@ -526,6 +533,11 @@ async function limparAcessos() {
 
 async function alternarStatus(id) {
   await window.db.togglePropertyStatus(id);
+  await carregarTabela();
+}
+
+async function marcarAlugada(id, alugada) {
+  await window.db.setPropertyStatus(id, alugada ? 'alugado' : 'ativo');
   await carregarTabela();
 }
 

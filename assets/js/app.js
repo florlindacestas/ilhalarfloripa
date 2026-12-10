@@ -203,10 +203,13 @@ function renderCard(prop) {
   // Amenities resumidas
   const amenitiesPills = (prop.amenities || []).slice(0, 3).map(a => `<span class="amenity-pill">${escapeHtml(a)}</span>`).join('');
 
+  const isAlugada = prop.status === 'alugado';
+
   return `
-    <div class="property-card">
+    <div class="property-card${isAlugada ? ' is-rented' : ''}">
       <div class="card-image-wrap" onclick="abrirModal('${safeId}')" style="cursor: pointer;">
         <img src="${fotoPrincipal}" alt="${safeTitle}" class="card-image" loading="lazy">
+        ${isAlugada ? '<div class="rented-ribbon">ALUGADA</div>' : ''}
         <span class="card-badge-type ${badgeClass}">${badgeText}</span>
         <span class="card-badge-direct">${prop.videoUrl ? '🎬 Com Vídeo • ' : ''}Direto c/ ${prop.advertiserType === 'proprietario' ? 'Proprietário' : 'Anunciante'}</span>
         <div class="card-price-tag">
@@ -247,9 +250,9 @@ function renderCard(prop) {
           <button type="button" class="btn btn-outline btn-sm" onclick="abrirModal('${safeId}')" style="flex: 1;">
             Ver Detalhes
           </button>
-          <a href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" title="Falar no WhatsApp">
-            <span>💬 WhatsApp</span>
-          </a>
+          ${isAlugada
+            ? '<span class="btn btn-sm" style="background: #fee2e2; color: #991b1b; cursor: default;">🏷️ Alugada</span>'
+            : `<a href="${linkWhatsApp}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" title="Falar no WhatsApp"><span>💬 WhatsApp</span></a>`}
         </div>
       </div>
     </div>
@@ -403,6 +406,11 @@ async function abrirModal(id) {
   const videoHtml = prop.videoUrl && window.renderVideoHtml ? window.renderVideoHtml(prop.videoUrl) : '';
 
   modalCorpo.innerHTML = `
+    ${prop.status === 'alugado' ? `
+      <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; margin-bottom: 16px; text-align: center;">
+        🏷️ IMÓVEL ALUGADO — Este imóvel já foi locado pelo portal!
+      </div>
+    ` : ''}
     <!-- Galeria de Fotos -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px;">
       ${fotosHtml}

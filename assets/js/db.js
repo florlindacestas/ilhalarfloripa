@@ -218,7 +218,7 @@ function normalizePropertyPayload(property, currentUid) {
     advertiserName: String(property.advertiserName || "Anunciante").trim().slice(0, 100),
     advertiserType: advType,
     advertiserPhone: String(property.advertiserPhone || "48984320989").replace(/\D/g, "").slice(0, 25) || "48984320989",
-    status: property.status === "pausado" ? "pausado" : "ativo",
+    status: ["ativo", "pausado", "alugado"].includes(property.status) ? property.status : "ativo",
     createdAt: String(property.createdAt || now).slice(0, 50),
     updatedAt: now.slice(0, 50)
   };
@@ -358,7 +358,7 @@ class IlhaLarStorage {
         const q = fb.query(fb.collection(fb.firestore, "properties"), fb.where("ownerUid", "==", filters.ownerUid));
         snap = await fb.getDocs(q);
       } else {
-        const q = fb.query(fb.collection(fb.firestore, "properties"), fb.where("status", "==", "ativo"));
+        const q = fb.query(fb.collection(fb.firestore, "properties"), fb.where("status", "in", ["ativo", "alugado"]));
         snap = await fb.getDocs(q);
       }
       snap.forEach((docSnap) => list.push(docSnap.data()));
@@ -373,7 +373,7 @@ class IlhaLarStorage {
     }
 
     if (!filters.allStatus && !filters.ownerUid) {
-      list = list.filter((item) => item.status === "ativo");
+      list = list.filter((item) => item.status === "ativo" || item.status === "alugado");
     }
     if (filters.rentalType && filters.rentalType !== "todos") {
       list = list.filter((item) => item.rentalType === filters.rentalType);
@@ -442,6 +442,17 @@ class IlhaLarStorage {
       updatedAt: new Date().toISOString()
     });
     return { ...prop, status: nextStatus };
+  }
+
+  async setPropertyStatus(id, status) {
+    const allowed = ["ativo", "pausado", "alugado"];
+    const nextStatus = allowed.includes(status) ? status : "ativo";
+    const fb = await waitForFirebase();
+    await fb.updateDoc(fb.doc(fb.firestore, "properties", id), {
+      status: nextStatus,
+      updatedAt: new Date().toISOString()
+    });
+    return nextStatus;
   }
 
   async exportData() {

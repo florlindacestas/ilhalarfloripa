@@ -55,7 +55,7 @@ rules_version = '2';
 //   - advertiserName: string (required, 2..100 chars)
 //   - advertiserType: string (required, 'proprietario' | 'corretor' | 'imobiliaria')
 //   - advertiserPhone: string (required, 8..25 chars)
-//   - status: string (required, 'ativo' | 'pausado'; must be 'ativo' on create for non-admin)
+//   - status: string (required, 'ativo' | 'pausado' | 'alugado'; must be 'ativo' on create for non-admin)
 //   - createdAt: string (required, immutable for non-admin, 1..50 chars)
 //   - updatedAt: string (required, 1..50 chars)
 //
@@ -218,7 +218,7 @@ service cloud.firestore {
              data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 100 &&
              data.advertiserType is string && data.advertiserType in ['proprietario', 'corretor', 'imobiliaria'] &&
              data.advertiserPhone is string && data.advertiserPhone.size() >= 8 && data.advertiserPhone.size() <= 25 &&
-             data.status is string && data.status in ['ativo', 'pausado'] &&
+             data.status is string && data.status in ['ativo', 'pausado', 'alugado'] &&
              data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 50 &&
              data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 50;
     }
@@ -291,11 +291,11 @@ service cloud.firestore {
     match /properties/{propertyId} {
       allow get: if isAdmin() ||
                     resource == null ||
-                    resource.data.status == 'ativo' ||
+                    resource.data.status in ['ativo', 'alugado'] ||
                     (isAuthenticated() && request.auth.uid == resource.data.ownerUid);
 
       allow list: if isAdmin() ||
-                     resource.data.status == 'ativo' ||
+                     resource.data.status in ['ativo', 'alugado'] ||
                      (isAuthenticated() && request.auth.uid == resource.data.ownerUid);
 
       allow create: if isAuthenticated() &&

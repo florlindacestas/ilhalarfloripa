@@ -570,6 +570,31 @@ header {
   transition: transform 0.3s;
 }
 
+.property-card.is-rented .card-image {
+  filter: grayscale(25%) brightness(0.8);
+}
+
+.rented-ribbon {
+  position: absolute;
+  top: 50%;
+  left: -20%;
+  width: 140%;
+  transform: translateY(-50%) rotate(-12deg);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 8px 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  border-top: 2px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+  z-index: 4;
+}
+
 .property-card:hover .card-image {
   transform: scale(1.04);
 }
